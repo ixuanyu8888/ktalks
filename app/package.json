@@ -33,7 +33,8 @@
     "ios": "npm --prefix .. run dev:ios -- --install",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "postinstall": "node scripts/fix-expo-jsi.cjs"
   },
   "private": true
 }
