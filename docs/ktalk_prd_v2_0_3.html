@@ -1,0 +1,3704 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>开聊口语 · ktalk</title>
+  <style>
+    /* ============================================================
+       1. DESIGN TOKENS: 95% MONOCHROME + 5% #9BF221 LIME ACCENT
+       ============================================================ */
+    :root {
+      --bg: #FFFFFF;
+      --surface: #F2F2F4;
+      --surface-2: #E8E8EC;
+      --text: #111111;
+      --text-2: #555558;
+      --text-3: #8E8E93;
+      --border: rgba(0, 0, 0, 0.06);
+      --border-strong: rgba(0, 0, 0, 0.12);
+      --accent: #9BF221;
+      --accent-text: #111111;
+      --accent-tint: rgba(155, 242, 33, 0.22);
+      --yellow-bg: rgba(245, 194, 66, 0.22);
+      --yellow-border: #D49B1A;
+      --yellow-text: #8A6100;
+      --av-bg: #F2F2F4;
+      --av-border: rgba(0, 0, 0, 0.06);
+      --av-ink: #111111;
+      --bubble-other: #F2F2F4;
+      --bubble-self: #111111;
+      --bubble-self-text: #FFFFFF;
+      --glass-dark: rgba(18, 18, 20, 0.94);
+      --glass-dark-text: #FFFFFF;
+      --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.08);
+      --shadow-float: 0 12px 32px rgba(0, 0, 0, 0.22);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg: #0D0D0F;
+        --surface: #242426;
+        --surface-2: #2E2E32;
+        --text: #F5F5F7;
+        --text-2: #AEAEB2;
+        --text-3: #8E8E93;
+        --border: rgba(255, 255, 255, 0.08);
+        --border-strong: rgba(255, 255, 255, 0.16);
+        --accent-tint: rgba(155, 242, 33, 0.18);
+        --yellow-bg: rgba(245, 194, 66, 0.18);
+        --yellow-border: #EAB308;
+        --yellow-text: #FDE047;
+        --av-bg: #242426;
+        --av-border: rgba(255, 255, 255, 0.08);
+        --av-ink: #F5F5F7;
+        --bubble-other: #242426;
+        --bubble-self: #2C2C30;
+        --bubble-self-text: #F5F5F7;
+        --glass-dark: rgba(28, 28, 32, 0.96);
+        --glass-dark-text: #F5F5F7;
+        --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.45);
+        --shadow-float: 0 14px 36px rgba(0, 0, 0, 0.55);
+      }
+    }
+
+    [data-theme="dark"] {
+      --bg: #0D0D0F;
+      --surface: #242426;
+      --surface-2: #2E2E32;
+      --text: #F5F5F7;
+      --text-2: #AEAEB2;
+      --text-3: #8E8E93;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --accent-tint: rgba(155, 242, 33, 0.18);
+      --yellow-bg: rgba(245, 194, 66, 0.18);
+      --yellow-border: #EAB308;
+      --yellow-text: #FDE047;
+      --av-bg: #242426;
+      --av-border: rgba(255, 255, 255, 0.08);
+      --av-ink: #F5F5F7;
+      --bubble-other: #242426;
+      --bubble-self: #2C2C30;
+      --bubble-self-text: #F5F5F7;
+      --glass-dark: rgba(28, 28, 32, 0.96);
+      --glass-dark-text: #F5F5F7;
+      --shadow-soft: 0 8px 24px rgba(0, 0, 0, 0.45);
+      --shadow-float: 0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    /* ============================================================
+       2. RESET & FULL-VIEWPORT SHELL
+       ============================================================ */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      height: 100%;
+      margin: 0 auto;
+      overflow: hidden;
+      background: var(--bg);
+    }
+
+    @media (min-width: 520px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--surface-2);
+      }
+      #app {
+        height: min(860px, calc(100dvh - 28px));
+        border-radius: 34px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18), 0 0 0 1px var(--border);
+      }
+    }
+
+    .pressable {
+      cursor: pointer;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+    }
+    .pressable:active {
+      opacity: 0.72;
+      transform: scale(0.985);
+    }
+
+    /* ============================================================
+       3. STRICT LAYER ISOLATION (#main-shell & .sub-page)
+       ============================================================ */
+    #main-shell {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .tab-view {
+      display: none;
+      flex: 1;
+      min-height: 0;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .tab-view.active {
+      display: flex;
+    }
+
+    .scroll-area {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .scroll-area::-webkit-scrollbar {
+      display: none;
+    }
+
+    .sub-page {
+      position: absolute;
+      inset: 0;
+      z-index: 30;
+      background: var(--bg);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sub-page.active {
+      display: flex;
+    }
+    #page-article {
+      z-index: 45;
+    }
+    #page-notes {
+      z-index: 50;
+    }
+
+    /* Bottom Tab Bar (no harsh divider) */
+    .tab-bar {
+      flex-shrink: 0;
+      height: 58px;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      background: var(--bg);
+    }
+
+    .tab-btn {
+      flex: 1;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--text-3);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      color: var(--text);
+    }
+    .tab-icon-wrap {
+      position: relative;
+      width: 26px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tab-badge {
+      position: absolute;
+      top: -4px;
+      right: -9px;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 10px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .tab-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      line-height: 1;
+    }
+    .tab-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: transparent;
+      margin-top: 1px;
+    }
+    .tab-btn.active .tab-dot {
+      background: var(--accent);
+    }
+
+    /* ============================================================
+       4. TOP HEADERS & SHARED CONTROLS
+       ============================================================ */
+    .top-header {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px 10px;
+      flex-shrink: 0;
+      gap: 12px;
+      background: var(--bg);
+    }
+    .top-header.home-header {
+      align-items: baseline;
+    }
+    .top-title-group {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .top-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      line-height: 1.2;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .top-slogan {
+      font-size: 12px;
+      color: var(--text-3);
+      line-height: 1.2;
+    }
+    .top-slogan-right {
+      text-align: right;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sub-header {
+      height: 52px;
+      padding: 0 14px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .back-btn {
+      border: none;
+      background: transparent;
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      font-size: 15px;
+      font-weight: 500;
+      padding: 6px 4px 6px 0;
+      flex-shrink: 0;
+    }
+    .mini-pill {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mini-pill.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+    .icon-circle-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .icon-circle-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      height: 18px;
+      padding: 0 6px;
+      border-radius: 5px;
+      background: var(--surface);
+      color: var(--text-2);
+      font-size: 10.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .lime-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      display: inline-block;
+    }
+
+    /* ============================================================
+       5. 100% UNIFIED AVATAR & CHAT LIST ROW (.chat-item)
+       ============================================================ */
+    .avatar {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: var(--av-bg);
+      border: 1px solid var(--av-border);
+      color: var(--av-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 17px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .avatar.eva {
+      border: 2px solid var(--accent);
+    }
+    .avatar.module {
+      border-radius: 13px;
+    }
+
+    .avatar-sm {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--av-bg);
+      border: 1px solid var(--av-border);
+      color: var(--av-ink);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .avatar-sm.eva {
+      border: 2px solid var(--accent);
+    }
+
+    .chat-item {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 12px;
+      padding: 11px 18px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .chat-item.pinned {
+      background: var(--surface);
+    }
+    .chat-item-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .row-top {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .row-title-wrap {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .row-name {
+      font-size: 15.5px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .row-role {
+      font-size: 12px;
+      color: var(--text-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .row-time {
+      font-size: 11px;
+      color: var(--text-3);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .row-bottom {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .row-preview {
+      font-size: 13px;
+      color: var(--text-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+      min-width: 0;
+    }
+    .unread-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       6. 11-BAR WAVEFORM & CTA BUTTONS
+       ============================================================ */
+    .play-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: var(--text);
+      color: var(--bg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .play-btn.playing {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+    .wave-bars {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      height: 20px;
+      flex: 1;
+    }
+    .wave-bar {
+      width: 2.5px;
+      border-radius: 2px;
+      background: var(--text-3);
+      transition: background-color 0.15s ease;
+    }
+    .wave-bars.playing .wave-bar {
+      background: var(--accent);
+      animation: waveBeat 0.52s infinite ease-in-out alternate;
+    }
+    @keyframes waveBeat {
+      0% { transform: scaleY(0.32); }
+      100% { transform: scaleY(1.28); }
+    }
+
+    .cta-primary {
+      width: 100%;
+      height: 48px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .cta-secondary {
+      width: 100%;
+      height: 46px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* ============================================================
+       7. CHUNK TOKENS & STATUS BADGES
+       ============================================================ */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .status-badge.new { background: var(--surface-2); color: var(--text-2); }
+    .status-badge.learning { background: var(--yellow-bg); color: var(--yellow-text); }
+    .status-badge.mastered { background: var(--accent); color: var(--accent-text); }
+
+    .chunk-token {
+      padding: 1px 4px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+    .chunk-token.new {
+      border-bottom: 1.5px dashed var(--text-3);
+    }
+    .chunk-token.learning {
+      background: var(--yellow-bg);
+      color: var(--yellow-text);
+      border-bottom: 1.5px solid var(--yellow-border);
+    }
+    .chunk-token.mastered {
+      background: var(--accent);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    /* ============================================================
+       8. 「每日单词」 (#page-words)
+       ============================================================ */
+    .thin-progress {
+      width: 100%;
+      height: 3px;
+      background: var(--surface-2);
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .thin-progress-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+    .words-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px 16px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .words-body::-webkit-scrollbar { display: none; }
+    .word-card {
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      border-radius: 22px;
+      padding: 20px 18px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .word-phrase {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      line-height: 1.25;
+      transition: filter 0.2s ease, opacity 0.2s ease;
+    }
+    .word-ipa {
+      font-size: 13px;
+      color: var(--text-2);
+      margin-top: 4px;
+      transition: filter 0.2s ease, opacity 0.2s ease;
+    }
+    .blind-blur {
+      filter: blur(9px);
+      opacity: 0.42;
+    }
+    .audio-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 13px;
+      border-radius: 15px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .example-box {
+      padding: 14px;
+      border-radius: 15px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .words-footer {
+      flex-shrink: 0;
+      padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .rate-btn {
+      height: 50px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .rate-btn span.sub { font-size: 10px; font-weight: 500; opacity: 0.72; }
+    .rate-btn.unknown { background: var(--surface); color: var(--text-2); }
+    .rate-btn.fuzzy { background: var(--yellow-bg); border-color: var(--yellow-border); color: var(--yellow-text); }
+    .rate-btn.mastered { background: var(--text); border-color: var(--text); color: var(--bg); }
+    [data-theme="dark"] .rate-btn.mastered { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+
+    /* ============================================================
+       9. 「每日句型」 (#page-sentences)
+       ============================================================ */
+    .track-header-mid {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .track-header-name {
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .track-prog-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 124px;
+    }
+    .track-prog-track {
+      flex: 1;
+      height: 3.5px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .track-prog-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .mini-review-strip {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 14px;
+      background: var(--glass-dark);
+      color: var(--glass-dark-text);
+      flex-shrink: 0;
+    }
+    .mini-review-strip.open {
+      display: flex;
+    }
+    .dark-circle-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .dark-circle-btn.lime {
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+
+    .sticky-audio {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
+    }
+    .step-block {
+      padding: 18px 18px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .step-kicker {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--text-3);
+      font-weight: 600;
+    }
+    .step-kicker-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text);
+    }
+    .material-box {
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .skeleton-box {
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+    .slot-hl {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--accent-tint);
+      color: var(--text);
+    }
+    .drill-item {
+      padding: 14px;
+      border-radius: 15px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .drill-btn {
+      height: 40px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .drill-btn.done {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+
+    /* ============================================================
+       10. 「每日阅读」 & 「阅读正文」 (#page-reading / #page-article)
+       ============================================================ */
+    .reading-hero {
+      padding: 16px 18px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .play-all-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: none;
+      background: var(--text);
+      color: var(--bg);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .article-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .article-num {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-3);
+      width: 22px;
+      flex-shrink: 0;
+      padding-top: 2px;
+    }
+    .playlist-pill {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .playlist-pill.active {
+      background: var(--glass-dark);
+      border-color: transparent;
+      color: var(--glass-dark-text);
+    }
+    .playlist-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    .article-player-dock {
+      flex-shrink: 0;
+      padding: 12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .article-prog-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .article-prog-track {
+      flex: 1;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+    .article-prog-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.2s linear;
+    }
+    .article-ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .article-ctrl-center {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+    .article-step-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .article-main-play {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ============================================================
+       11. 聊天实战页 (#page-chat)
+       ============================================================ */
+    .chat-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 16px 14px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .chat-body::-webkit-scrollbar { display: none; }
+    .msg-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+    .msg-row.self {
+      flex-direction: row-reverse;
+    }
+    .msg-col {
+      max-width: 78%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .msg-row.self .msg-col {
+      align-items: flex-end;
+    }
+    .bubble {
+      padding: 11px 13px;
+      border-radius: 16px;
+      font-size: 14.5px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    .bubble.other {
+      background: var(--bubble-other);
+      color: var(--text);
+      border-top-left-radius: 4px;
+    }
+    .bubble.self {
+      background: var(--bubble-self);
+      color: var(--bubble-self-text);
+      border-top-right-radius: 4px;
+    }
+    .voice-sub-en {
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-strong);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    .bubble.self .voice-sub-en {
+      border-top-color: rgba(255, 255, 255, 0.16);
+    }
+    .voice-sub-zh {
+      margin-top: 5px;
+      font-size: 12.5px;
+      color: var(--text-2);
+      line-height: 1.45;
+    }
+    .bubble-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .bubble-chip {
+      height: 24px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text-2);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .bubble-chip.active {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .chat-dock {
+      flex-shrink: 0;
+      padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .chinese-nudge {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      font-size: 12px;
+      color: var(--text-2);
+    }
+    .chinese-nudge.show {
+      display: flex;
+    }
+    .scaffold-drawer {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .scaffold-drawer.open {
+      display: flex;
+    }
+    .scaffold-opt {
+      padding: 10px 11px;
+      border-radius: 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .hold-talk-btn {
+      flex: 1;
+      height: 40px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .cant-say-btn {
+      height: 40px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .cant-say-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-text);
+    }
+    .chat-input {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+    }
+    .send-btn {
+      height: 40px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: none;
+      background: var(--accent);
+      color: var(--accent-text);
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       12. 人脉 / 我 / 筛选条 / 弹窗 / 演示胶囊
+       ============================================================ */
+    .filter-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 16px 10px;
+      overflow-x: auto;
+      flex-shrink: 0;
+    }
+    .filter-strip::-webkit-scrollbar { display: none; }
+    .filter-chip {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-2);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .filter-chip.active {
+      background: var(--text);
+      border-color: var(--text);
+      color: var(--bg);
+    }
+    .group-bar {
+      padding: 8px 18px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-3);
+      background: var(--surface);
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding: 14px 16px 0;
+    }
+    .stat-box {
+      padding: 14px 10px;
+      border-radius: 15px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      text-align: center;
+    }
+    .stat-val {
+      font-size: 20px;
+      font-weight: 700;
+    }
+    .stat-val.lime {
+      color: var(--accent);
+    }
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-3);
+      margin-top: 3px;
+    }
+    .settings-box {
+      margin: 14px 16px 24px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .setting-item {
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .setting-item:last-child {
+      border-bottom: none;
+    }
+    .toggle-sw {
+      width: 44px;
+      height: 26px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+      transition: background-color 0.2s ease;
+    }
+    .toggle-sw.on {
+      background: var(--accent);
+    }
+    .toggle-knob {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+      transition: transform 0.2s ease;
+    }
+    .toggle-sw.on .toggle-knob {
+      transform: translateX(18px);
+    }
+
+    .sheet-mask {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.45);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .sheet-mask.open {
+      display: flex;
+    }
+    .sheet-card {
+      width: 100%;
+      background: var(--bg);
+      border-top-left-radius: 22px;
+      border-top-right-radius: 22px;
+      padding: 18px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-float);
+    }
+
+    .toast {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translate(-50%, -20px);
+      z-index: 90;
+      max-width: calc(100% - 32px);
+      padding: 10px 15px;
+      border-radius: 999px;
+      background: var(--glass-dark);
+      color: var(--glass-dark-text);
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: var(--shadow-float);
+      transition: opacity 0.22s ease, transform 0.22s ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .demo-wrap {
+      position: absolute;
+      right: 14px;
+      bottom: 74px;
+      z-index: 65;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      transition: bottom 0.2s ease;
+    }
+    .demo-wrap.lifted {
+      bottom: 132px;
+    }
+    .demo-btn {
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: var(--glass-dark);
+      color: var(--glass-dark-text);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: var(--shadow-float);
+    }
+    .demo-panel {
+      display: none;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px;
+      min-width: 148px;
+      border-radius: 16px;
+      background: var(--glass-dark);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: var(--shadow-float);
+    }
+    .demo-panel.open {
+      display: flex;
+    }
+    .demo-item {
+      border: none;
+      background: transparent;
+      color: var(--glass-dark-text);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 10px;
+    }
+    .demo-item:active {
+      background: rgba(255, 255, 255, 0.12);
+    }
+    .demo-item.lime {
+      color: var(--accent);
+    }
+
+    /* ============================================================
+       13. 临时会话归档条 & 新用户 3 分钟冷启动 (#page-onboarding)
+       ============================================================ */
+    .temp-archive-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-2);
+      flex-shrink: 0;
+    }
+    .temp-archive-bar.show {
+      display: flex;
+    }
+
+    #page-onboarding {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      background: var(--bg);
+      display: none;
+      flex-direction: column;
+      overflow: hidden;
+      max-width: 430px;
+      margin: 0 auto;
+    }
+    #page-onboarding.active {
+      display: flex;
+    }
+    .ob-option {
+      padding: 15px 16px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.16s ease, background-color 0.16s ease;
+    }
+    .ob-option.selected {
+      border-color: var(--accent);
+      background: var(--accent-tint);
+    }
+    .ios-banner {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      z-index: 95;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background: var(--glass-dark);
+      color: var(--glass-dark-text);
+      box-shadow: var(--shadow-float);
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      transform: translateY(-130%);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease;
+    }
+    .ios-banner.show {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- SIMULATED iOS TOP NOTIFICATION BANNER -->
+    <div class="ios-banner pressable" id="iosBanner" onclick="tapIosBanner()">
+      <div class="avatar-sm" style="background:var(--accent);color:var(--accent-text);border:none;">A</div>
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+          <span style="font-size:13.5px;font-weight:700;">Alex · 海外合伙人</span>
+          <span style="font-size:11px;opacity:0.65;">现在</span>
+        </div>
+        <div style="font-size:12.5px;opacity:0.88;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px;">[语音 14"] Urgent: can we confirm the shipment date?</div>
+      </div>
+    </div>
+
+    <!-- GLOBAL TOAST -->
+    <div class="toast" id="toastBar">
+      <span class="lime-dot" style="flex-shrink:0;"></span>
+      <span id="toastText">提示</span>
+    </div>
+
+    <!-- ============================================================
+         MAIN SHELL (z-index: 10)
+         ============================================================ -->
+    <div id="main-shell">
+      <!-- TAB 1: 对话 -->
+      <section class="tab-view active" id="tab-chats">
+        <header class="top-header home-header">
+          <div class="top-title">开聊口语</div>
+          <div class="top-slogan top-slogan-right">像发消息一样练口语</div>
+        </header>
+        <div class="scroll-area" id="chatListBox"></div>
+      </section>
+
+      <!-- TAB 2: 人脉 -->
+      <section class="tab-view" id="tab-contacts">
+        <header class="top-header">
+          <div class="top-title">人脉</div>
+        </header>
+        <div class="filter-strip" id="contactFilterBar">
+          <button class="filter-chip active pressable" onclick="setContactFilter(this, 'ALL')">全部 (30)</button>
+          <button class="filter-chip pressable" onclick="setContactFilter(this, '职场外贸')">职场外贸 (12)</button>
+          <button class="filter-chip pressable" onclick="setContactFilter(this, '日常生活')">日常生活 (12)</button>
+          <button class="filter-chip pressable" onclick="setContactFilter(this, '心动社交')">心动社交 (6)</button>
+        </div>
+        <div class="scroll-area" id="contactsBox"></div>
+      </section>
+
+      <!-- TAB 3: 我 -->
+      <section class="tab-view" id="tab-me">
+        <header class="top-header">
+          <div class="top-title">我</div>
+        </header>
+        <div class="scroll-area">
+          <div style="margin:6px 16px 0;padding:16px;border-radius:16px;background:var(--surface);border:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <div class="avatar">X</div>
+              <div>
+                <div style="font-size:16px;font-weight:700;">Xuan</div>
+                <div style="font-size:12px;color:var(--text-3);margin-top:2px;">ktalk · 像发消息一样练口语</div>
+              </div>
+            </div>
+            <button class="mini-pill pressable" onclick="openNotesPage()">生词笔记</button>
+          </div>
+
+          <div class="stats-row">
+            <div class="stat-box pressable" onclick="openNotesPage('learning')">
+              <div class="stat-val" id="statLearning">2</div>
+              <div class="stat-lbl">储备中词块</div>
+            </div>
+            <div class="stat-box pressable" onclick="openNotesPage('mastered')">
+              <div class="stat-val lime" id="statMastered">0</div>
+              <div class="stat-lbl">实战已掌握</div>
+            </div>
+            <div class="stat-box pressable" onclick="openReadingPage()">
+              <div class="stat-val" id="statStreak">7 天</div>
+              <div class="stat-lbl">连续开口</div>
+            </div>
+          </div>
+
+          <div class="settings-box">
+            <div class="setting-item pressable" onclick="cycleFocusCircle()">
+              <div>
+                <div style="font-size:14.5px;font-weight:600;">主攻圈层</div>
+                <div style="font-size:11.5px;color:var(--text-3);margin-top:2px;">决定每日词块、句型与好友推送重心</div>
+              </div>
+              <span class="mini-pill" id="focusCircleLabel">职场与外贸实战</span>
+            </div>
+            <div class="setting-item pressable" onclick="cycleReminder()">
+              <div>
+                <div style="font-size:14.5px;font-weight:600;">每日提醒时间</div>
+                <div style="font-size:11.5px;color:var(--text-3);margin-top:2px;">08:00 / 08:30 / 21:00 按时提醒</div>
+              </div>
+              <span class="mini-pill" id="reminderLabel">08:30</span>
+            </div>
+            <div class="setting-item pressable" onclick="toggleDnd()">
+              <div>
+                <div style="font-size:14.5px;font-weight:600;">夜间免打扰</div>
+                <div style="font-size:11.5px;color:var(--text-3);margin-top:2px;">22:30 - 07:30 暂停海外好友主动来信</div>
+              </div>
+              <div class="toggle-sw on" id="dndSwitch"><div class="toggle-knob"></div></div>
+            </div>
+            <div class="setting-item pressable" onclick="toggleTheme()">
+              <div>
+                <div style="font-size:14.5px;font-weight:600;">深色模式</div>
+                <div style="font-size:11.5px;color:var(--text-3);margin-top:2px;">95% 纯净暗黑画布 + 5% 荧光绿</div>
+              </div>
+              <div class="toggle-sw" id="darkSwitch"><div class="toggle-knob"></div></div>
+            </div>
+            <div class="setting-item pressable" onclick="resetDemoState()">
+              <div>
+                <div style="font-size:14.5px;font-weight:600;">重置演示状态</div>
+                <div style="font-size:11.5px;color:var(--text-3);margin-top:2px;">恢复初始词块、练习与 Alex 验收记录</div>
+              </div>
+              <span class="mini-pill">重置</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTTOM TAB BAR -->
+      <nav class="tab-bar">
+        <button class="tab-btn active pressable" id="nav-chats" onclick="switchTab('chats')">
+          <div class="tab-icon-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+            <span class="tab-badge" id="globalUnreadBadge">2</span>
+          </div>
+          <span class="tab-label">对话</span>
+          <span class="tab-dot"></span>
+        </button>
+
+        <button class="tab-btn pressable" id="nav-contacts" onclick="switchTab('contacts')">
+          <div class="tab-icon-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <span class="tab-label">人脉</span>
+          <span class="tab-dot"></span>
+        </button>
+
+        <button class="tab-btn pressable" id="nav-me" onclick="switchTab('me')">
+          <div class="tab-icon-wrap">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </div>
+          <span class="tab-label">我</span>
+          <span class="tab-dot"></span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ============================================================
+         SUB-PAGE 1: 每日单词 (#page-words)
+         ============================================================ -->
+    <section class="sub-page" id="page-words">
+      <header class="sub-header">
+        <button class="back-btn pressable" onclick="closeAllSubPages()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>对话</span>
+        </button>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <span style="font-size:15.5px;font-weight:700;">每日单词</span>
+          <span style="font-size:12px;color:var(--text-3);font-weight:600;" id="wordsCounter">1 / 12</span>
+        </div>
+        <button class="mini-pill pressable" id="btnBlindMode" onclick="toggleBlindMode()">盲听模式</button>
+      </header>
+      <div class="thin-progress"><div class="thin-progress-fill" id="wordsProgressFill"></div></div>
+      <div class="words-body" id="wordsStage"></div>
+      <div class="words-footer" id="wordsFooter">
+        <button class="rate-btn unknown pressable" onclick="rateWord('unknown')">
+          <span>不认识</span>
+          <span class="sub">移至队尾</span>
+        </button>
+        <button class="rate-btn fuzzy pressable" onclick="rateWord('fuzzy')">
+          <span>模糊</span>
+          <span class="sub">浅黄储备</span>
+        </button>
+        <button class="rate-btn mastered pressable" onclick="rateWord('mastered')">
+          <span>已掌握</span>
+          <span class="sub">点亮绿标</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SUB-PAGE 2: 每日句型 (#page-sentences)
+         ============================================================ -->
+    <section class="sub-page" id="page-sentences">
+      <header class="sub-header">
+        <button class="back-btn pressable" onclick="closeAllSubPages()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>对话</span>
+        </button>
+        <div class="track-header-mid">
+          <div class="track-header-name" id="sentTrackName">外贸交期与协商</div>
+          <div class="track-prog-row">
+            <div class="track-prog-track"><div class="track-prog-fill" id="sentProgFill" style="width:50%;"></div></div>
+            <span style="font-size:10.5px;font-weight:600;color:var(--text-3);" id="sentProgLabel">2 / 4 节</span>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+          <button class="icon-circle-btn pressable" id="btnMiniReview" onclick="toggleMiniReview()" title="随身词块复习">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+          </button>
+          <button class="mini-pill pressable" onclick="openTrackSheet()">切换主线</button>
+        </div>
+      </header>
+
+      <div class="mini-review-strip" id="miniReviewStrip">
+        <button class="dark-circle-btn lime pressable" id="miniReviewPlayBtn" onclick="toggleMiniReviewPlay()">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </button>
+        <div style="flex:1;min-width:0;">
+          <div style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="miniReviewText">随身词块复习 · push back the schedule</div>
+          <div style="font-size:10.5px;opacity:0.72;" id="miniReviewZh">推迟排期 / 顺延时间表</div>
+        </div>
+        <button class="dark-circle-btn pressable" onclick="stepMiniReview(1)" title="下一个">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"/></svg>
+        </button>
+      </div>
+
+      <div class="scroll-area" id="sentencesScroll"></div>
+    </section>
+
+    <!-- ============================================================
+         SUB-PAGE 3: 每日阅读 (#page-reading)
+         ============================================================ -->
+    <section class="sub-page" id="page-reading">
+      <header class="sub-header">
+        <button class="back-btn pressable" onclick="closeAllSubPages()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>对话</span>
+        </button>
+        <span style="font-size:15.5px;font-weight:700;">每日阅读</span>
+        <span style="width:44px;"></span>
+      </header>
+      <div class="scroll-area" style="padding-bottom:28px;">
+        <div class="reading-hero">
+          <div>
+            <div style="font-size:12px;color:var(--text-3);font-weight:600;">今日 10 篇双语听力已更新</div>
+            <div style="font-size:20px;font-weight:700;margin-top:2px;">听读精选</div>
+          </div>
+          <button class="play-all-btn pressable" onclick="startPlaylistInArticle()">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+            <span>连播今日 10 篇</span>
+          </button>
+        </div>
+        <div id="readingListBox"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SUB-PAGE 4: 阅读正文 (#page-article)
+         ============================================================ -->
+    <section class="sub-page" id="page-article">
+      <header class="sub-header">
+        <button class="back-btn pressable" onclick="leaveArticleToReading()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>阅读</span>
+        </button>
+        <span style="font-size:15px;font-weight:700;">每日阅读</span>
+        <button class="playlist-pill pressable" id="articleStatusPill" onclick="togglePlaylistMode()">1 / 10</button>
+      </header>
+      <div class="scroll-area" id="articleScroll"></div>
+      <div class="article-player-dock" id="articlePlayerDock"></div>
+    </section>
+
+    <!-- ============================================================
+         SUB-PAGE 5: 聊天实战页 (#page-chat)
+         ============================================================ -->
+    <section class="sub-page" id="page-chat">
+      <header class="sub-header">
+        <button class="back-btn pressable" onclick="closeAllSubPages()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>对话</span>
+        </button>
+        <div style="display:flex;align-items:center;gap:8px;min-width:0;max-width:58%;">
+          <div class="avatar-sm" id="chatTopAvatar">A</div>
+          <div style="min-width:0;">
+            <div style="font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="chatTopName">Alex</div>
+            <div style="font-size:11px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" id="chatTopRole">海外合伙人</div>
+          </div>
+        </div>
+        <span style="width:44px;"></span>
+      </header>
+
+      <div class="chat-body" id="chatMessagesBox"></div>
+
+      <div class="temp-archive-bar" id="tempArchiveBar">
+        <div style="display:flex;align-items:center;gap:7px;">
+          <span class="lime-dot"></span>
+          <span>事已办结 · 临时会话已自动归档</span>
+        </div>
+        <button class="mini-pill pressable" onclick="closeAllSubPages()">返回对话</button>
+      </div>
+
+      <div class="chat-dock">
+        <div class="chinese-nudge" id="chineseNudge">
+          <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+            <span class="lime-dot" style="flex-shrink:0;"></span>
+            <span>Eva 提醒：试着用英语回复哦，卡壳可以点右侧「不会说」</span>
+          </div>
+          <button class="mini-pill active pressable" onclick="hideChineseNudge(); if(!state.cantSayOpen) toggleCantSay();">看提示</button>
+        </div>
+
+        <div class="scaffold-drawer" id="scaffoldDrawer"></div>
+
+        <div class="input-row" id="voiceInputRow">
+          <button class="icon-circle-btn pressable" style="width:38px;height:38px;" onclick="setInputMode('text')" title="切换键盘">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01"/><path d="M10 8h.01"/><path d="M14 8h.01"/><path d="M18 8h.01"/><path d="M7 16h10"/></svg>
+          </button>
+          <button class="hold-talk-btn pressable" onclick="quickVoiceSend()">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+            <span id="holdTalkText">按住说英语</span>
+          </button>
+          <button class="cant-say-btn pressable" id="btnCantSayVoice" onclick="toggleCantSay()">不会说</button>
+        </div>
+
+        <div class="input-row" id="textInputRow" style="display:none;">
+          <button class="icon-circle-btn pressable" style="width:38px;height:38px;" onclick="setInputMode('voice')" title="切换语音">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          </button>
+          <input class="chat-input" id="chatTextInput" type="text" placeholder="输入英文消息..." oninput="hideChineseNudge()" onkeydown="if(event.key==='Enter')sendTextMsg()" />
+          <button class="send-btn pressable" onclick="sendTextMsg()">发送</button>
+          <button class="cant-say-btn pressable" id="btnCantSayText" onclick="toggleCantSay()">不会说</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SUB-PAGE 6: 生词笔记 (#page-notes)
+         ============================================================ -->
+    <section class="sub-page" id="page-notes">
+      <header class="sub-header">
+        <button class="back-btn pressable" onclick="closeNotesPage()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>返回</span>
+        </button>
+        <span style="font-size:15.5px;font-weight:700;">生词笔记</span>
+        <span style="width:44px;"></span>
+      </header>
+      <div class="filter-strip" style="padding-top:10px;" id="notesFilterBar">
+        <button class="filter-chip active pressable" onclick="setNotesFilter(this, 'ALL')">全部</button>
+        <button class="filter-chip pressable" onclick="setNotesFilter(this, 'learning')">储备中</button>
+        <button class="filter-chip pressable" onclick="setNotesFilter(this, 'mastered')">已掌握</button>
+      </div>
+      <div class="scroll-area" style="padding:4px 16px 20px;" id="notesListBox"></div>
+      <div style="flex-shrink:0;padding:12px 16px calc(16px + env(safe-area-inset-bottom, 0px));background:var(--bg);border-top:1px solid var(--border);">
+        <button class="cta-primary pressable" onclick="closeNotesPage(); openChatPage('alex');">去 Alex 对话实战验收</button>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         BOTTOM SHEETS: TRACK SWITCHER & CHUNK POPOVER
+         ============================================================ -->
+    <div class="sheet-mask" id="trackSheet" onclick="if(event.target===this)closeTrackSheet()">
+      <div class="sheet-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div style="font-size:16px;font-weight:700;">切换精学主线</div>
+            <div style="font-size:11.5px;color:var(--text-3);margin-top:2px;">沿真实场景主线逐节吃透高频句型</div>
+          </div>
+          <button class="mini-pill pressable" onclick="closeTrackSheet()">关闭</button>
+        </div>
+        <div id="trackSheetList" style="display:flex;flex-direction:column;gap:10px;"></div>
+      </div>
+    </div>
+
+    <div class="sheet-mask" id="chunkSheet" onclick="if(event.target===this)closeChunkSheet()">
+      <div class="sheet-card" id="chunkSheetBody"></div>
+    </div>
+
+    <!-- ============================================================
+         SUB-PAGE 7: 新用户 3 分钟冷启动 (#page-onboarding, z-index: 80)
+         ============================================================ -->
+    <section id="page-onboarding"></section>
+
+    <!-- ============================================================
+         FLOATING DEMO CAPSULE (z-index: 65, bottom: 74px)
+         ============================================================ -->
+    <div class="demo-wrap" id="demoWrap">
+      <div class="demo-panel" id="demoPanel">
+        <button class="demo-item lime pressable" onclick="demoJump('onboarding')">新用户 3 分钟冷启动</button>
+        <button class="demo-item pressable" onclick="demoJump('chats')">对话列表</button>
+        <button class="demo-item pressable" onclick="demoJump('words')">每日单词</button>
+        <button class="demo-item pressable" onclick="demoJump('sentences')">每日句型</button>
+        <button class="demo-item pressable" onclick="demoJump('reading')">每日阅读</button>
+        <button class="demo-item lime pressable" onclick="demoJump('reading_playlist')">连播进入文章页</button>
+        <button class="demo-item pressable" onclick="demoJump('notes')">生词笔记</button>
+        <button class="demo-item pressable" onclick="demoJump('alex')">Alex 实战</button>
+        <button class="demo-item pressable" onclick="toggleTheme(); toggleDemoPanel();">深/浅色切换</button>
+        <button class="demo-item pressable" onclick="resetDemoState()">重置状态</button>
+      </div>
+      <button class="demo-btn pressable" onclick="toggleDemoPanel()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+        <span>演示</span>
+      </button>
+    </div>
+  </div>
+
+  <script>
+    /* ============================================================
+       HELPERS: SPEECH SYNTHESIS, ESCAPING, WAVEFORM, TOAST
+       ============================================================ */
+    function speakText(text, rate, onEnd) {
+      try {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+          var u = new SpeechSynthesisUtterance(String(text || ''));
+          u.lang = 'en-US';
+          u.rate = rate || 1.0;
+          if (typeof onEnd === 'function') u.onend = onEnd;
+          window.speechSynthesis.speak(u);
+        }
+      } catch (e) {}
+    }
+
+    function stopSpeech() {
+      try {
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis) {
+          window.speechSynthesis.cancel();
+        }
+      } catch (e) {}
+    }
+
+    function escAttr(str) {
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+
+    var WAVE_H = [6, 12, 17, 9, 18, 13, 7, 16, 12, 8, 11];
+    function waveHtml(playing) {
+      var s = '<div class="wave-bars ' + (playing ? 'playing' : '') + '">';
+      for (var i = 0; i < WAVE_H.length; i++) {
+        s += '<span class="wave-bar" style="height:' + WAVE_H[i] + 'px;animation-delay:' + (i * 0.05) + 's;"></span>';
+      }
+      return s + '</div>';
+    }
+
+    var toastTimer = null;
+    function showToast(msg) {
+      var bar = document.getElementById('toastBar');
+      var txt = document.getElementById('toastText');
+      if (!bar || !txt) return;
+      txt.textContent = msg;
+      bar.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function() { bar.classList.remove('show'); }, 2800);
+    }
+
+    /* ============================================================
+       DATA: 12 DAILY CHUNKS FOR 「每日单词」
+       ============================================================ */
+    var DAILY_WORDS = [
+      { id: 'w1', phrase: 'push back the schedule', ipa: '/pʊʃ bæk ðə ˈskedʒ.uːl/', zh: '推迟排期 / 顺延时间表', cat: '职场外贸', exEn: 'Could we push back the schedule by three days due to raw material delays?', exZh: '因为原材料延误，我们能把排期顺延三天吗？' },
+      { id: 'w2', phrase: 'cover the extra freight', ipa: '/ˈkʌv.ər ði ˈek.strə freɪt/', zh: '承担额外运费', cat: '职场外贸', exEn: 'To make up for the delay, we will cover the extra freight by air.', exZh: '为了弥补延误，我们会承担额外的空运运费。' },
+      { id: 'w3', phrase: 'keep you posted', ipa: '/kiːp juː ˈpoʊ.stɪd/', zh: '随时同步最新进展', cat: '高频通用', exEn: 'I will check with the factory and keep you posted before 5 PM.', exZh: '我跟工厂核实一下，下午五点前随时同步你进展。' },
+      { id: 'w4', phrase: 'sort it out', ipa: '/sɔːrt ɪt aʊt/', zh: '理顺搞定 / 妥善解决', cat: '日常生活', exEn: 'Do not worry about the heater—I will call the technician and sort it out today.', exZh: '别担心暖气的事，我今天叫维修师傅过来搞定。' },
+      { id: 'w5', phrase: 'cut it close', ipa: '/kʌt ɪt kloʊs/', zh: '时间卡得很紧 / 险些赶不上', cat: '高频通用', exEn: 'Booking Friday vessel is cutting it close, so let us finish packing by Wednesday.', exZh: '订周五的船时间卡得太紧了，我们周三前完成装箱吧。' },
+      { id: 'w6', phrase: 'on the same page', ipa: '/ɒn ðə seɪm peɪdʒ/', zh: '达成共识 / 信息对齐', cat: '职场外贸', exEn: 'Let us do a five-minute call just to make sure we are on the same page.', exZh: '咱们通个五分钟电话，确保双方信息完全对齐。' },
+      { id: 'w7', phrase: 'loop you in', ipa: '/luːp juː ɪn/', zh: '把你拉进沟通圈 / 抄送同步', cat: '职场外贸', exEn: 'Once the forwarder confirms the container number, I will loop you in on the email.', exZh: '货代一确认柜号，我就在邮件里把你拉进来。' },
+      { id: 'w8', phrase: 'touch base', ipa: '/tʌtʃ beɪs/', zh: '简短碰一下 / 联系同步', cat: '职场外贸', exEn: 'Let us touch base on Thursday morning to confirm the final packing list.', exZh: '咱们周四上午简短碰一下，确认最终装箱单。' },
+      { id: 'w9', phrase: 'work around it', ipa: '/wɜːrk əˈraʊnd ɪt/', zh: '想办法绕开解决 / 灵活变通', cat: '职场外贸', exEn: 'Even if the port is congested, we can ship via Shenzhen to work around it.', exZh: '哪怕港口拥堵，我们也可以改走深圳港来灵活绕开。' },
+      { id: 'w10', phrase: 'ballpark figure', ipa: '/ˈbɔːl.pɑːrk ˈfɪɡ.jər/', zh: '大概数字 / 粗略估价', cat: '职场外贸', exEn: 'Could you give me a ballpark figure for 500 aluminum cases before Monday?', exZh: '周一前你能先给我一个 500 个铝合金外壳的大概报价吗？' },
+      { id: 'w11', phrase: 'sign off on', ipa: '/saɪn ɒf ɒn/', zh: '签字批准 / 最终拍板', cat: '职场外贸', exEn: 'We can start mass production as soon as your team signs off on the golden sample.', exZh: '你们团队一拍板确认首件样品，我们就立刻启动量产。' },
+      { id: 'w12', phrase: 'run it by you', ipa: '/rʌn ɪt baɪ juː/', zh: '先跟你过一下 / 征求你意见', cat: '高频通用', exEn: 'Before I send the revised quote to the client, I want to run it by you first.', exZh: '发给客户修改后的报价单之前，我想先跟你过一下。' }
+    ];
+
+    /* ============================================================
+       DATA: 3 TRACKS FOR 「每日句型」
+       ============================================================ */
+    var CHUNK_DICT = {
+      'push back the schedule': { ipa: '/pʊʃ bæk ðə ˈskedʒ.uːl/', stress: 'push back · SKED-jool', zh: '推迟排期 / 顺延时间表', ex: 'Could we push back the schedule by three days?' },
+      'cover the extra freight': { ipa: '/ˈkʌv.ər ði ˈek.strə freɪt/', stress: 'KUV-er · EK-stra · FRAYT', zh: '承担额外运费', ex: 'We will cover the extra freight by air.' },
+      'keep you posted': { ipa: '/kiːp juː ˈpoʊ.stɪd/', stress: 'keep you · POH-stid', zh: '随时同步最新进展', ex: 'I will keep you posted every afternoon.' },
+      'sort it out': { ipa: '/sɔːrt ɪt aʊt/', stress: 'SORT · i-dout', zh: '理顺搞定 / 妥善解决', ex: 'I will call the technician to sort it out.' },
+      'split the cost': { ipa: '/splɪt ðə kɒst/', stress: 'SPLIT · the · KOST', zh: '平摊费用', ex: 'If we replace the filter, we can split the cost.' },
+      'late check-out': { ipa: '/leɪt ˈtʃek.aʊt/', stress: 'LATE · CHEK-out', zh: '延迟退房', ex: 'Would it be possible to get a late check-out until 2 PM?' },
+      'complimentary upgrade': { ipa: '/ˌkɒm.plɪˈmen.tər.i ˈʌp.ɡreɪd/', stress: 'kom-pli-MEN-ta-ree · UP-grade', zh: '免费升级房型', ex: 'We arranged a complimentary upgrade to a corner suite.' }
+    };
+
+    var TRACKS = [
+      {
+        id: 'trade',
+        title: '外贸交期与协商',
+        stepLabel: '2 / 4 节',
+        pct: 50,
+        friendId: 'alex',
+        friendName: 'Alex',
+        headline: '原材料晚到三天，如何体面提出推迟排期并承担运费？',
+        meta: 'Alex 急单协商 · 0:22',
+        en: 'Raw material arrived late at the factory, so we may need to push back the schedule by three days. To make up for it, we will cover the extra freight by air and keep you posted every afternoon.',
+        zh: '工厂原材料晚到了，我们可能需要把排期推迟三天。作为弥补，我们会承担额外的空运运费，并且每天下午随时向你同步最新进展。',
+        chunks: ['push back the schedule', 'cover the extra freight', 'keep you posted'],
+        skeleton: 'Could we push back <span class="slot-hl">事项</span> to <span class="slot-hl">时间</span>?',
+        drills: [
+          { zh: '1. 问客户能不能把交期推迟到下周五', en: 'Could we push back the delivery date to next Friday?' },
+          { zh: '2. 问团队能不能把同步会议推迟到明天上午十点', en: 'Could we push back our sync meeting to 10 AM tomorrow?' },
+          { zh: '3. 问客户能不能把验货时间推迟到周四下午', en: 'Could we push back the inspection to Thursday afternoon?' }
+        ]
+      },
+      {
+        id: 'rent',
+        title: '租房与生活协商',
+        stepLabel: '1 / 4 节',
+        pct: 25,
+        friendId: 'hannah',
+        friendName: 'Hannah',
+        headline: '公寓暖气突发故障，如何礼貌联系房东尽快搞定？',
+        meta: 'Hannah 语音留言 · 0:18',
+        en: 'Thanks for flagging the heater issue. I will call the technician right away to sort it out, and if we replace the filter, we can split the cost evenly.',
+        zh: '谢谢反馈暖气问题。我马上叫维修师傅过来搞定，如果要换滤网的话，我们平均分摊费用。',
+        chunks: ['sort it out', 'split the cost'],
+        skeleton: 'Could you help <span class="slot-hl">动作</span> so we can <span class="slot-hl">结果</span>?',
+        drills: [
+          { zh: '1. 问房东能否安排师傅明天上门把暖气搞定', en: 'Could you arrange a technician tomorrow so we can sort it out?' },
+          { zh: '2. 问室友愿不愿意把本月水电网费平摊一下', en: 'Could we split the cost of this month utility bill?' },
+          { zh: '3. 告诉房东维修确认后随时同步进展', en: 'I will keep you posted once the repair is confirmed.' }
+        ]
+      },
+      {
+        id: 'travel',
+        title: '机场酒店突发',
+        stepLabel: '1 / 3 节',
+        pct: 33,
+        friendId: 'alex',
+        friendName: 'Alex',
+        headline: '晚班机临时改签，如何在前台自然争取延迟退房？',
+        meta: '精品酒店前台 · 0:16',
+        en: 'Welcome back! We arranged a complimentary upgrade to a corner suite. Let me know if you need a late check-out tomorrow.',
+        zh: '欢迎回来！我们为您安排了免费升级至转角套房。明天如果需要延迟退房请随时告诉我。',
+        chunks: ['complimentary upgrade', 'late check-out'],
+        skeleton: 'Would it be possible to get <span class="slot-hl">请求</span> until <span class="slot-hl">时间</span>?',
+        drills: [
+          { zh: '1. 请问明天能不能申请延迟退房到下午两点？', en: 'Would it be possible to get a late check-out until 2 PM tomorrow?' },
+          { zh: '2. 请问能不能帮忙寄存行李到晚上七点？', en: 'Would it be possible to store my luggage until 7 PM?' },
+          { zh: '3. 请问今天有没有空房可以免费升级一下？', en: 'Would it be possible to get a complimentary upgrade today?' }
+        ]
+      }
+    ];
+
+    /* ============================================================
+       DATA: 10 BILINGUAL ARTICLES FOR 「每日阅读」
+       ============================================================ */
+    var READINGS = [
+      {
+        id: 1, num: '01', cat: '商业视野', dur: '3 min',
+        enTitle: 'Why Top Negotiators Pause Before Quoting',
+        zhTitle: '为什么顶级谈判者从不急着报价',
+        phrases: {
+          'hold their ground': { ipa: '/hoʊld ðer ɡraʊnd/', zh: '坚守立场、不轻易松口' },
+          'leave room to maneuver': { ipa: '/liːv ruːm tə məˈnuː.vər/', zh: '留出回旋余地' }
+        },
+        paras: [
+          { en: 'In cross-border trade, silence often feels uncomfortable. When a buyer asks for your best price on a video call, the instinct is to fill the air immediately with a lower number. Yet seasoned negotiators pause for three full seconds before speaking.', zh: '在跨境贸易中，沉默往往令人不安。当买家在视频会议里询问最低价时，人的本能是立刻报出更低数字。但老练的谈判者开口前会整整停顿三秒。' },
+          { en: 'That brief silence signals calm confidence. Experienced sellers hold their ground by asking about volume, payment terms, and delivery windows first, which lets you leave room to maneuver without cutting straight into your margin.', zh: '短暂的停顿传递沉着自信。经验丰富的卖家会先询问起订量、付款条款和交期窗口，从而稳稳坚守立场，在不直接牺牲利润的前提下留出回旋余地。' }
+        ]
+      },
+      {
+        id: 2, num: '02', cat: '海外生活', dur: '2 min',
+        enTitle: 'The Quiet Art of Small Talk in London Pubs',
+        zhTitle: '伦敦酒馆里不着痕迹的寒暄艺术',
+        phrases: {
+          'break the ice': { ipa: '/breɪk ði aɪs/', zh: '打破僵局、自然开启话题' },
+          'read the room': { ipa: '/riːd ðə ruːm/', zh: '察言观色、体察氛围' }
+        },
+        paras: [
+          { en: 'Walk into a neighborhood pub in London on a rainy Friday, and a passing remark about the train delay or unpredictable drizzle is all it takes to break the ice.', zh: '在下雨的周五傍晚走进伦敦社区酒馆，一句随口提到的地铁晚点或细雨，就足以自然打破僵局。' },
+          { en: 'Good conversationalists know how to read the room—offering a warm follow-up if the other person leans in, or smiling politely if they prefer a quiet pint.', zh: '懂得聊天的人会察言观色——对方聊兴正浓就顺势接话，对方只想安静喝一杯就微笑止步。' }
+        ]
+      },
+      {
+        id: 3, num: '03', cat: '外贸实务', dur: '4 min',
+        enTitle: 'How Port Delays Reshape Global Supply Chains',
+        zhTitle: '港口拥堵如何重塑全球供应链',
+        phrases: {
+          'ripple effect': { ipa: '/ˈrɪp.əl ɪˈfekt/', zh: '连锁反应、涟漪效应' },
+          'build in a buffer': { ipa: '/bɪld ɪn ə ˈbʌf.ər/', zh: '预留缓冲时间或余量' }
+        },
+        paras: [
+          { en: 'A two-day congestion outside a major container terminal rarely stays a two-day problem. Missed vessel connections create a ripple effect across rail hubs and retail shelves thousands of miles away.', zh: '大型集装箱码头外两天的拥堵很少只停留在两天。错过的船期会在数千英里外的铁路枢纽和货架上引发连锁反应。' },
+          { en: 'Rather than promising razor-thin timelines, smart suppliers build in a buffer of five to seven days when quoting peak-season orders.', zh: '聪明的供应商不再承诺毫无容错的极速交期，而是在旺季报价时主动预留五到七天的缓冲时间。' }
+        ]
+      },
+      {
+        id: 4, num: '04', cat: '海外生活', dur: '2 min',
+        enTitle: 'Morning Coffee Rituals Around the World',
+        zhTitle: '世界各地的晨间咖啡仪式感',
+        phrases: {
+          'set the pace': { ipa: '/set ðə peɪs/', zh: '定下节奏、掌控步调' },
+          'savor the moment': { ipa: '/ˈseɪ.vər ðə ˈmoʊ.mənt/', zh: '细细品味当下这一刻' }
+        },
+        paras: [
+          { en: 'In Milan, morning coffee is a brisk three-minute choreography at the marble bar. In Melbourne, a flat white is an invitation to linger on a sunlit sidewalk.', zh: '在米兰，晨间咖啡是大理石吧台前利落的三分钟；在墨尔本，一杯澳白则是邀请你在阳光街边慢慢消磨时光。' },
+          { en: 'Whether taken standing up or sipped slowly, that first cup helps set the pace for the day and lets you savor the moment before emails arrive.', zh: '无论站着喝完还是细细慢抿，第一杯咖啡都在为一天定下节奏，让你在邮件涌来前细细品味当下。' }
+        ]
+      },
+      {
+        id: 5, num: '05', cat: '职场沟通', dur: '3 min',
+        enTitle: 'Writing Emails That Actually Get Replies',
+        zhTitle: '如何写出真正能收到回复的英文邮件',
+        phrases: {
+          'get straight to the point': { ipa: '/ɡet streɪt tə ðə pɔɪnt/', zh: '直奔主题、切入正题' },
+          'ball is in their court': { ipa: '/bɔːl ɪz ɪn ðer kɔːrt/', zh: '主动权在对方手里' }
+        },
+        paras: [
+          { en: 'High-response emails follow one golden habit: get straight to the point in the very first sentence. State why you are writing and close with a single clear question.', zh: '高回复率邮件遵循一条黄金法则：第一句话就直奔主题。说明来意，最后以一个清晰的问题收尾。' },
+          { en: 'When you remove ambiguity, the ball is in their court—and replying takes ten seconds instead of ten minutes.', zh: '当你消除了模糊地带，主动权就交到了对方手里——回复只需要十秒钟。' }
+        ]
+      },
+      {
+        id: 6, num: '06', cat: '科技趋势', dur: '3 min',
+        enTitle: 'Why Minimalist Products Feel Effortless',
+        zhTitle: '为什么极简产品总让人感到毫不费力',
+        phrases: {
+          'strip away the noise': { ipa: '/strɪp əˈweɪ ðə nɔɪz/', zh: '剔除杂音与多余干扰' },
+          'second nature': { ipa: '/ˌsek.ənd ˈneɪ.tʃər/', zh: '习以为常、变成第二天性' }
+        },
+        paras: [
+          { en: 'Good minimalism is about making sure every single element earns its place. When designers strip away the noise, the eye lands immediately on what matters.', zh: '优秀的极简是确保留下的每个元素都物有所值。当设计师剔除杂音后，视线会立刻落在真正重要的地方。' },
+          { en: 'Fluency works the same way: it is about making clear, natural phrases feel like second nature.', zh: '口语流利也是如此：把清晰、地道的常用表达内化为你的第二天性。' }
+        ]
+      },
+      {
+        id: 7, num: '07', cat: '海外生活', dur: '3 min',
+        enTitle: 'Navigating Rent Negotiations Abroad',
+        zhTitle: '海外租房续约与议价的实用策略',
+        phrases: {
+          'meet halfway': { ipa: '/miːt ˌhæfˈweɪ/', zh: '各退一步、折中达成一致' },
+          'in writing': { ipa: '/ɪn ˈraɪ.tɪŋ/', zh: '以书面形式落实确认' }
+        },
+        paras: [
+          { en: 'Start by checking comparable listings nearby. Then send a polite note highlighting your on-time payments and ask if the landlord is willing to meet halfway on the monthly rate.', zh: '先查周边同户型挂牌价，再礼貌写信强调你的按时交租记录，询问房东是否愿意在月租涨幅上各退一步。' },
+          { en: 'Whatever terms you agree on, always confirm the updated agreement in writing before signing.', zh: '无论谈成什么条件，签字前务必以书面形式落实确认。' }
+        ]
+      },
+      {
+        id: 8, num: '08', cat: '商业视野', dur: '4 min',
+        enTitle: 'What AI Still Cannot Replace in Human Trust',
+        zhTitle: '在人与人的信任中，AI 依然无法替代什么',
+        phrases: {
+          'skin in the game': { ipa: '/skɪn ɪn ðə ɡeɪm/', zh: '利益攸关、亲自担责' },
+          'stand behind your word': { ipa: '/stænd bɪˈhaɪnd jɔːr wɜːrd/', zh: '言出必行、为承诺兜底' }
+        },
+        paras: [
+          { en: 'Trust is built on accountability, and algorithms do not have skin in the game. A machine cannot stay late at the warehouse or absorb an unexpected fee.', zh: '信任建立在担当之上，而算法并不承担切身利害。机器无法在仓库加班盯货，也无法承担突发费用。' },
+          { en: 'Speaking clearly, admitting an error early, and proving you stand behind your word will always outshine a flawless script.', zh: '把话说清楚、趁早坦白失误、用行动证明自己言出必行，永远比完美脚本更有分量。' }
+        ]
+      },
+      {
+        id: 9, num: '09', cat: '职场沟通', dur: '2 min',
+        enTitle: 'Reading Between the Lines in British English',
+        zhTitle: '听懂英式英语里的言外之意',
+        phrases: {
+          'read between the lines': { ipa: '/riːd bɪˈtwiːn ðə laɪnz/', zh: '领会言外之意、读懂潜台词' },
+          'with all due respect': { ipa: '/wɪð ɔːl djuː rɪˈspekt/', zh: '恕我直言（委婉表达反对）' }
+        },
+        paras: [
+          { en: 'Learning to read between the lines saves hours of misunderstanding. Phrases like "That is an interesting proposal" often signal that a plan needs a rethink.', zh: '学会领会言外之意能省去大量误会。像 “That is an interesting proposal” 往往暗示方案需要重新思考。' },
+          { en: 'Meanwhile, "with all due respect" is a polite warning that a firm counterpoint is about to follow.', zh: '而 “with all due respect” 则是在礼貌预警：接下来要提出坚决的反驳了。' }
+        ]
+      },
+      {
+        id: 10, num: '10', cat: '职场沟通', dur: '3 min',
+        enTitle: 'The Power of Ending Your Workday on Time',
+        zhTitle: '按时结束一天工作的真正力量',
+        phrases: {
+          'draw the line': { ipa: '/drɔː ðə laɪn/', zh: '划清界限、设定底线' },
+          'recharge your batteries': { ipa: '/ˌriːˈtʃɑːrdʒ jɔːr ˈbæt.ər.iz/', zh: '充电休整、恢复精力' }
+        },
+        paras: [
+          { en: 'High performers tend to draw the line at a fixed shutdown hour. Knowing the clock stops at six forces sharper priorities all afternoon.', zh: '高效人士往往在固定下班时间划清界限。知道六点收工，会倒逼你在下午更果断地排定优先级。' },
+          { en: 'Stepping away from your laptop gives your mind space to recharge your batteries.', zh: '离开电脑屏幕，大脑才能获得真正充电休整的空间。' }
+        ]
+      }
+    ];
+
+    /* ============================================================
+       DATA: 30 STRONG-TIE OVERSEAS CONTACTS (12 / 12 / 6)
+       ============================================================ */
+    var CONTACTS_30 = [
+      { id: 'alex', name: 'Alex', init: 'A', role: '海外合伙人', city: '洛杉矶', cat: '职场外贸', bio: '北美大宗采购、交期协同与渠道返单', unread: 1, time: '14:20' },
+      { id: 'leo', name: 'Leo', init: 'L', role: '物流货代', city: '香港', cat: '职场外贸', bio: '国际海空运订舱、截关核验与清关跟进', unread: 0, time: '11:40' },
+      { id: 'rachel', name: 'Rachel', init: 'R', role: '欧洲采购总监', city: '慕尼黑', cat: '职场外贸', bio: '消费电子选品、阶梯报价与季度复盘' },
+      { id: 'marcus', name: 'Marcus', init: 'M', role: '北美渠道买手', city: '芝加哥', cat: '职场外贸', bio: '连锁商超采购负责人，核心返单客户' },
+      { id: 'tom', name: 'Tom', init: 'T', role: '第三方验货员', city: '纽约', cat: '职场外贸', bio: '驻厂品控工程师，负责出货前抽检' },
+      { id: 'david', name: 'David', init: 'D', role: '跨境商务法务', city: '伦敦', cat: '职场外贸', bio: '审阅经销协议、违约条款与授权' },
+      { id: 'nina', name: 'Nina', init: 'N', role: '海外仓主管', city: '柏林', cat: '职场外贸', bio: '欧洲本地退换货与尾程派送协调' },
+      { id: 'elena', name: 'Elena', init: 'E', role: '包装设计总监', city: '米兰', cat: '职场外贸', bio: '外箱印刷、多语种说明书与礼盒打样' },
+      { id: 'victor', name: 'Victor', init: 'V', role: '跨境财务结算', city: '新加坡', cat: '职场外贸', bio: '核对国际电汇水单、形式发票与账期' },
+      { id: 'sarah', name: 'Sarah', init: 'S', role: '产品经理同事', city: '多伦多', cat: '职场外贸', bio: '跨时区周会同步、需求排期与发布' },
+      { id: 'lucas', name: 'Lucas', init: 'L', role: '亚马逊合伙人', city: '西雅图', cat: '职场外贸', bio: 'FBA 补货节奏、旺季备货与退货复盘' },
+      { id: 'harrison', name: 'Harrison', init: 'H', role: '展会主办方', city: '拉斯维加斯', cat: '职场外贸', bio: '展位搭建、样机通关与现场邀约' },
+
+      { id: 'hannah', name: 'Hannah', init: 'H', role: '英国房东', city: '伦敦', cat: '日常生活', bio: '公寓房东，沟通暖气报修、续租与账单', unread: 0, time: '昨天' },
+      { id: 'sam', name: 'Sam', init: 'S', role: '咖啡店常客', city: '纽约', cat: '日常生活', bio: '街角独立咖啡馆熟客，聊日常近况', unread: 0, time: '昨天' },
+      { id: 'mike', name: 'Mike', init: 'M', role: '社区水电师傅', city: '温哥华', cat: '日常生活', bio: '预约排查管道与电路故障' },
+      { id: 'ben', name: 'Ben', init: 'B', role: '公寓物业管家', city: '悉尼', cat: '日常生活', bio: '大堂前台，管理包裹签收与门禁卡' },
+      { id: 'daniel', name: 'Daniel', init: 'D', role: '航司值机主管', city: '希思罗', cat: '日常生活', bio: '国际航站楼地勤，协助改签与行李' },
+      { id: 'claire', name: 'Claire', init: 'C', role: '银行风控客服', city: '新加坡', cat: '日常生活', bio: '异常刷卡核实与境外额度调整' },
+      { id: 'drlin', name: 'Dr. Lin', init: 'L', role: '社区全科医生', city: '奥克兰', cat: '日常生活', bio: '私立诊所主治医师，日常症状问诊' },
+      { id: 'oliver', name: 'Oliver', init: 'O', role: '商场客服专员', city: '伦敦', cat: '日常生活', bio: '市中心百货退换台，处理尺码与退税' },
+      { id: 'noah', name: 'Noah', init: 'N', role: '租车行经理', city: '旧金山', cat: '日常生活', bio: '机场门店提车全险确认与还车核验' },
+      { id: 'grace', name: 'Grace', init: 'G', role: '精品酒店经理', city: '东京', cat: '日常生活', bio: '协调延迟退房、升房与会议室预订' },
+      { id: 'liam', name: 'Liam', init: 'L', role: '体能健身教练', city: '悉尼', cat: '日常生活', bio: '沟通训练计划与拉伸恢复' },
+      { id: 'owen', name: 'Owen', init: 'O', role: '宠物寄养顾问', city: '墨尔本', cat: '日常生活', bio: '出差期间照顾毛孩子，每日同步近况' },
+
+      { id: 'chloe', name: 'Chloe', init: 'C', role: '伦敦设计师', city: '伦敦', cat: '心动社交', bio: '独立品牌视觉设计师，常聊展览与咖啡' },
+      { id: 'julian', name: 'Julian', init: 'J', role: '建筑摄影师', city: '柏林', cat: '心动社交', bio: '纪实胶片摄影师，约拍黄昏与聊器材' },
+      { id: 'nora', name: 'Nora', init: 'N', role: '独立策展人', city: '纽约', cat: '心动社交', bio: '当代艺术画廊主理人，黑胶沙龙' },
+      { id: 'clara', name: 'Clara', init: 'C', role: '旧书店店主', city: '爱丁堡', cat: '心动社交', bio: '街角英文书店与手冲吧，聊随笔旅行' },
+      { id: 'ethan', name: 'Ethan', init: 'E', role: '海岸冲浪教练', city: '巴厘岛', cat: '心动社交', bio: '日出早浪邀约、看潮汐与海边早餐' },
+      { id: 'sophie', name: 'Sophie', init: 'S', role: '街区花艺店主', city: '巴黎', cat: '心动社交', bio: '定制季节花束与英文贺卡留言' }
+    ];
+
+    /* ============================================================
+       APP STATE
+       ============================================================ */
+    var state = {
+      theme: null,
+      focusCircles: ['职场与外贸实战', '海外生活与出行', '日常轻松社交'],
+      focusCircleIdx: 0,
+      streakDays: 7,
+      kevinArchived: false,
+      obActive: false,
+      obStep: 1,
+      obSubStep: 1,
+      obLevel: '听得懂大概，但一开口就卡壳',
+      obChunkTapped: false,
+      obReadDone: false,
+      reminders: ['08:00', '08:30', '21:00'],
+      reminderIdx: 1,
+      dndEnabled: true,
+      activeTab: 'chats',
+      activeChatId: null,
+      contactFilter: 'ALL',
+      notesFilter: 'ALL',
+
+      wordsQueue: [],
+      wordsDone: {},
+      blindMode: false,
+      blindRevealed: false,
+      wordSpeed: '1.0x',
+      wordPlaying: false,
+
+      trackId: 'trade',
+      sentPlaying: false,
+      sentSpeed: '1.0x',
+      sentShowZh: true,
+      drillDone: {},
+      miniReviewOpen: false,
+      miniReviewPlaying: false,
+      miniReviewIdx: 0,
+
+      readSpeeds: [0.75, 1.0, 1.25],
+      readSpeedIdx: 1,
+      isPlaylistMode: false,
+      readDoneIds: {},
+      articleIdx: 0,
+      articleShowZh: true,
+      articlePlaying: false,
+      articleProg: 0,
+
+      understandStage: {},
+      cantSayOpen: false,
+      notebook: {},
+      chats: {}
+    };
+
+    function initNotebook() {
+      state.notebook = {
+        'push back the schedule': { status: 'learning', ipa: CHUNK_DICT['push back the schedule'].ipa, zh: CHUNK_DICT['push back the schedule'].zh, source: '每日句型 · 外贸交期与协商' },
+        'keep you posted': { status: 'learning', ipa: CHUNK_DICT['keep you posted'].ipa, zh: CHUNK_DICT['keep you posted'].zh, source: '每日句型 · 外贸交期与协商' }
+      };
+    }
+
+    function initWords() {
+      state.wordsQueue = DAILY_WORDS.map(function(w) { return w.id; });
+      state.wordsDone = {};
+      state.blindRevealed = false;
+      state.wordPlaying = false;
+    }
+
+    function initChats() {
+      var map = {
+        eva: {
+          id: 'eva', name: 'Eva', init: 'E', role: '英语老师', time: '08:30', unread: 0,
+          preview: '最新复盘：词块已同步至生词笔记，去和 Alex 实战验收',
+          messages: [
+            { id: 'eva_0', sender: 'other', type: 'text', text: '早安！今天按「词 → 句 → 篇 → 聊」推进：先刷「每日单词」12 个词块，再去「每日句型」练顺造句，最后回复 Alex 实战验收。聊完后我会在这里给你 1 句精华复盘。' }
+          ]
+        },
+        kevin_temp: {
+          id: 'kevin_temp', name: 'Kevin', init: 'K', role: '陌生询盘', isTemp: true, unread: 1, time: '11:05',
+          preview: '[语音 4"] Hi, what is your MOQ for the aluminum case?',
+          options: [
+            { en: 'Our MOQ is 100 units—I can give you a ballpark figure and keep you posted.', zh: '起订量 100 件，我先给你个大概报价并随时同步进展。' },
+            { en: 'Thanks for reaching out! Let us touch base tomorrow once I check stock.', zh: '感谢联系！我核实库存后明天简短碰一下。' },
+            { en: 'I will loop you in on the spec sheet email right away.', zh: '我马上把你拉进规格书邮件里。' }
+          ],
+          messages: [
+            { id: 'kv_0', sender: 'other', type: 'voice', sec: 4, en: 'Hi, saw your aluminum case catalog online—what is your MOQ and ballpark figure for 500 units?', zh: '嗨，在网上看到你们的铝合金外壳图册——起订量和 500 件大概报价是多少？' }
+          ]
+        }
+      };
+
+      for (var i = 0; i < CONTACTS_30.length; i++) {
+        var c = CONTACTS_30[i];
+        var en = 'Hey! How is everything going on your side this week?';
+        var zh = '嗨！你那边这周一切都顺利吗？';
+        var sec = 4;
+        var opts = [
+          { en: 'All good here! I will keep you posted if anything comes up.', zh: '我这边一切顺利！有什么情况随时同步你。' },
+          { en: 'Going well—let us touch base later this week to stay on the same page.', zh: '进展不错，这周晚些时候再碰一下对齐进度。' },
+          { en: 'Pretty busy, let me run it by you once I finalize the details.', zh: '挺忙的，细节定下来我先跟你过一下。' }
+        ];
+
+        if (c.id === 'alex') {
+          en = 'Urgent: can we confirm the shipment date? If we need to adjust the timeline or air freight, let me know today.';
+          zh = '紧急确认一下出货日期？如果需要调整排期或空运运费，请今天告诉我。';
+          sec = 14;
+          opts = [
+            { en: 'Could we push back the schedule by three days? We will cover the extra freight by air.', zh: '我们能把排期推迟三天吗？我们会承担额外的空运运费。' },
+            { en: 'Raw material was delayed, so we need to push back the schedule—I will keep you posted daily.', zh: '原材料晚到了，我们需要顺延一下排期——我每天向你同步进展。' },
+            { en: 'We can split the shipment and cover the extra freight for the urgent batch.', zh: '我们可以分批出货，加急批次的额外运费由我们来承担。' }
+          ];
+        } else if (c.id === 'hannah') {
+          en = 'Hi there! Just checking if the apartment heater is working fine now after yesterday check?';
+          zh = '嗨！确认一下昨天检修后，公寓暖气现在正常了吗？';
+          sec = 4;
+          opts = [
+            { en: 'Yes, thanks for helping sort it out so quickly!', zh: '正常了，谢谢你这么快帮忙搞定！' },
+            { en: 'Much warmer today! I will keep you posted if it acts up again.', zh: '今天暖和多了！如果再出问题我随时告诉你。' },
+            { en: 'All good now—really appreciate you following up on it.', zh: '现在一切正常，非常感谢你的跟进。' }
+          ];
+        } else if (c.id === 'sam') {
+          en = 'Morning! Want your usual iced oat latte with light ice ready in ten minutes?';
+          zh = '早！要帮你十分钟后备好老样子少冰燕麦拿铁吗？';
+          sec = 3;
+          opts = [
+            { en: 'Yes please! Iced oat latte with light ice—see you in ten.', zh: '好的麻烦了！少冰燕麦拿铁，十分钟后见。' },
+            { en: 'That would be awesome—just finishing a quick call now.', zh: '太棒了，我刚结束一个简短电话马上到。' },
+            { en: 'Let us make it a hot flat white today, it is a bit chilly out.', zh: '今天换杯热澳白吧，外面有点凉。' }
+          ];
+        } else if (c.id === 'leo') {
+          en = 'Morning! Please send over the final packing list before 4 PM so we can clear customs on time.';
+          zh = '早！下午四点前请发一下最终装箱单，方便我们按时清关。';
+          sec = 5;
+          opts = [
+            { en: 'Got it, I will send the packing list shortly and keep you posted.', zh: '收到，我马上发装箱单并随时同步你。' },
+            { en: 'Checking the final carton count now—we will not cut it close.', zh: '正在核对最终箱数，不会把时间卡得太紧。' },
+            { en: 'Once Alex signs off on the invoice, I will loop you in immediately.', zh: 'Alex 一拍板确认发票，我立刻把你拉进邮件。' }
+          ];
+        }
+
+        map[c.id] = {
+          id: c.id, name: c.name, init: c.init, role: c.role, city: c.city, cat: c.cat, bio: c.bio,
+          unread: c.unread || 0, time: c.time || '刚刚',
+          preview: '[语音 ' + sec + '"] ' + en,
+          options: opts,
+          messages: [{ id: c.id + '_0', sender: 'other', type: 'voice', sec: sec, en: en, zh: zh }]
+        };
+      }
+      return map;
+    }
+
+    /* ============================================================
+       STATS & COUNTERS SYNC
+       ============================================================ */
+    function getStats() {
+      var learning = 0, mastered = 0;
+      var keys = Object.keys(state.notebook);
+      for (var i = 0; i < keys.length; i++) {
+        if (state.notebook[keys[i]].status === 'mastered') mastered++;
+        else learning++;
+      }
+      return { learning: learning, mastered: mastered, total: learning + mastered };
+    }
+
+    function syncCounters() {
+      var s = getStats();
+      var setTxt = function(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('statLearning', s.learning);
+      setTxt('statMastered', s.mastered);
+      setTxt('statStreak', state.streakDays + ' 天');
+      setTxt('focusCircleLabel', state.focusCircles[state.focusCircleIdx]);
+    }
+
+    /* ============================================================
+       NAVIGATION
+       ============================================================ */
+    function closeAllSubPages() {
+      stopAllReading();
+      state.isPlaylistMode = false;
+      var pages = document.querySelectorAll('.sub-page');
+      for (var i = 0; i < pages.length; i++) pages[i].classList.remove('active');
+      var dw = document.getElementById('demoWrap');
+      if (dw) dw.classList.remove('lifted');
+      renderChatList();
+      syncCounters();
+    }
+
+    function openSubPage(id) {
+      var pages = document.querySelectorAll('.sub-page');
+      for (var i = 0; i < pages.length; i++) {
+        if (pages[i].id !== 'page-notes') pages[i].classList.remove('active');
+      }
+      var el = document.getElementById(id);
+      if (el) el.classList.add('active');
+      var dw = document.getElementById('demoWrap');
+      if (dw) dw.classList.toggle('lifted', id === 'page-article' || id === 'page-chat');
+    }
+
+    function switchTab(tab) {
+      state.activeTab = tab;
+      closeAllSubPages();
+      var views = document.querySelectorAll('.tab-view');
+      for (var i = 0; i < views.length; i++) views[i].classList.remove('active');
+      var navs = document.querySelectorAll('.tab-btn');
+      for (var j = 0; j < navs.length; j++) navs[j].classList.remove('active');
+
+      document.getElementById('tab-' + tab).classList.add('active');
+      document.getElementById('nav-' + tab).classList.add('active');
+      if (tab === 'chats') renderChatList();
+      if (tab === 'contacts') renderContacts();
+      if (tab === 'me') syncCounters();
+    }
+
+    /* ============================================================
+       TAB 1: RENDER CHAT LIST
+       ============================================================ */
+    function getActiveTrack() {
+      for (var i = 0; i < TRACKS.length; i++) {
+        if (TRACKS[i].id === state.trackId) return TRACKS[i];
+      }
+      return TRACKS[0];
+    }
+
+    function renderChatList() {
+      var box = document.getElementById('chatListBox');
+      if (!box) return;
+      var eva = state.chats.eva;
+      var trk = getActiveTrack();
+      var doneWords = Object.keys(state.wordsDone).length;
+      var noteStats = getStats();
+      var unreadSum = 0;
+      var html = '';
+
+      // 1. Pinned Eva
+      html +=
+        '<div class="chat-item pinned pressable" onclick="openChatPage(\'eva\')">' +
+          '<div class="avatar eva">E</div>' +
+          '<div class="chat-item-body">' +
+            '<div class="row-top"><div class="row-title-wrap"><span class="row-name">Eva</span><span class="row-role">英语老师</span><span class="tag">置顶</span></div><span class="row-time">' + eva.time + '</span></div>' +
+            '<div class="row-bottom"><span class="row-preview">' + eva.preview + '</span></div>' +
+          '</div>' +
+        '</div>';
+
+      // 2. 每日单词
+      html +=
+        '<div class="chat-item pressable" onclick="openWordsPage()">' +
+          '<div class="avatar module"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg></div>' +
+          '<div class="chat-item-body">' +
+            '<div class="row-top"><div class="row-title-wrap"><span class="row-name">每日单词</span><span class="tag">词块</span></div><span class="row-time">今日</span></div>' +
+            '<div class="row-bottom"><span class="row-preview">今日 12 个高频实战词块 · 已刷 ' + doneWords + '/12</span></div>' +
+          '</div>' +
+        '</div>';
+
+      // 3. 每日句型
+      html +=
+        '<div class="chat-item pressable" onclick="openSentencesPage()">' +
+          '<div class="avatar module"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></div>' +
+          '<div class="chat-item-body">' +
+            '<div class="row-top"><div class="row-title-wrap"><span class="row-name">每日句型</span><span class="tag">精学</span></div><span class="row-time">今日</span></div>' +
+            '<div class="row-bottom"><span class="row-preview">' + trk.title + ' · ' + trk.stepLabel + '</span></div>' +
+          '</div>' +
+        '</div>';
+
+      // 4. 每日阅读
+      html +=
+        '<div class="chat-item pressable" onclick="openReadingPage()">' +
+          '<div class="avatar module"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></div>' +
+          '<div class="chat-item-body">' +
+            '<div class="row-top"><div class="row-title-wrap"><span class="row-name">每日阅读</span><span class="tag">听读</span></div><span class="row-time">今日</span></div>' +
+            '<div class="row-bottom"><span class="row-preview">今日 10 篇双语听力已更新</span></div>' +
+          '</div>' +
+        '</div>';
+
+      // 5. 生词笔记
+      html +=
+        '<div class="chat-item pressable" onclick="openNotesPage()">' +
+          '<div class="avatar module"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg></div>' +
+          '<div class="chat-item-body">' +
+            '<div class="row-top"><div class="row-title-wrap"><span class="row-name">生词笔记</span><span class="tag">笔记</span></div><span class="row-time">实时同步</span></div>' +
+            '<div class="row-bottom"><span class="row-preview">储备中 ' + noteStats.learning + ' 个 · 实战已掌握 ' + noteStats.mastered + ' 个</span></div>' +
+          '</div>' +
+        '</div>';
+
+      // 6 & 7. Friends & Temp Contact
+      var order = ['alex', 'hannah', 'sam', 'leo', 'kevin_temp'];
+      for (var i = 0; i < order.length; i++) {
+        var c = state.chats[order[i]];
+        if (!c) continue;
+        if (c.unread > 0) unreadSum += c.unread;
+        var tmpTag = c.isTemp ? '<span class="tag">临时</span>' : '';
+        html +=
+          '<div class="chat-item pressable" onclick="openChatPage(\'' + c.id + '\')">' +
+            '<div class="avatar">' + c.init + '</div>' +
+            '<div class="chat-item-body">' +
+              '<div class="row-top"><div class="row-title-wrap"><span class="row-name">' + c.name + '</span><span class="row-role">' + c.role + '</span>' + tmpTag + '</div><span class="row-time">' + c.time + '</span></div>' +
+              '<div class="row-bottom"><span class="row-preview">' + c.preview + '</span>' + (c.unread > 0 ? '<span class="unread-dot"></span>' : '') + '</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      box.innerHTML = html;
+      var badge = document.getElementById('globalUnreadBadge');
+      if (badge) {
+        badge.textContent = unreadSum;
+        badge.style.display = unreadSum > 0 ? 'flex' : 'none';
+      }
+      syncCounters();
+    }
+
+    /* ============================================================
+       SUB-PAGE 1: 每日单词 (#page-words)
+       ============================================================ */
+    var wordTimer = null;
+
+    function openWordsPage() {
+      stopAllReading();
+      state.blindRevealed = false;
+      renderWords();
+      openSubPage('page-words');
+      if (state.wordsQueue.length) setTimeout(function() { playWordAudio('chunk'); }, 220);
+    }
+
+    function toggleBlindMode() {
+      state.blindMode = !state.blindMode;
+      state.blindRevealed = false;
+      renderWords();
+      showToast(state.blindMode ? '盲听模式已开启：听声辨意，轻点卡片揭示' : '已关闭盲听模式');
+    }
+
+    function findWord(id) {
+      for (var i = 0; i < DAILY_WORDS.length; i++) {
+        if (DAILY_WORDS[i].id === id) return DAILY_WORDS[i];
+      }
+      return null;
+    }
+
+    function playWordAudio(kind) {
+      if (!state.wordsQueue.length) return;
+      var item = findWord(state.wordsQueue[0]);
+      if (!item) return;
+      clearTimeout(wordTimer);
+      state.wordPlaying = kind;
+      renderWords();
+      speakText(kind === 'chunk' ? item.phrase : item.exEn, parseFloat(state.wordSpeed), function() {
+        state.wordPlaying = false;
+        if (document.getElementById('page-words').classList.contains('active')) renderWords();
+      });
+      wordTimer = setTimeout(function() {
+        state.wordPlaying = false;
+        if (document.getElementById('page-words').classList.contains('active')) renderWords();
+      }, kind === 'chunk' ? 1800 : 3200);
+    }
+
+    function rateWord(type) {
+      if (!state.wordsQueue.length) return;
+      stopSpeech();
+      clearTimeout(wordTimer);
+      state.wordPlaying = false;
+      var id = state.wordsQueue.shift();
+      var item = findWord(id);
+      if (!item) return;
+
+      if (type === 'unknown') {
+        state.notebook[item.phrase] = { status: 'learning', ipa: item.ipa, zh: item.zh, source: '每日单词 · 待复刷' };
+        state.wordsQueue.push(id);
+        showToast('已移至队尾稍后复刷');
+      } else if (type === 'fuzzy') {
+        state.notebook[item.phrase] = { status: 'learning', ipa: item.ipa, zh: item.zh, source: '每日单词 · ' + item.cat };
+        state.wordsDone[id] = 'learning';
+        showToast('已标为浅黄「储备中」并同步生词笔记');
+      } else {
+        state.notebook[item.phrase] = { status: 'mastered', ipa: item.ipa, zh: item.zh, source: '每日单词 · ' + item.cat };
+        state.wordsDone[id] = 'mastered';
+      }
+
+      state.blindRevealed = false;
+      syncCounters();
+      renderChatList();
+      renderWords();
+      if (state.wordsQueue.length) setTimeout(function() { playWordAudio('chunk'); }, 220);
+    }
+
+    function renderWords() {
+      var done = Object.keys(state.wordsDone).length;
+      var total = DAILY_WORDS.length;
+      document.getElementById('wordsProgressFill').style.width = Math.round((done / total) * 100) + '%';
+      document.getElementById('btnBlindMode').classList.toggle('active', state.blindMode);
+
+      var stage = document.getElementById('wordsStage');
+      var footer = document.getElementById('wordsFooter');
+
+      if (!state.wordsQueue.length) {
+        document.getElementById('wordsCounter').textContent = total + ' / ' + total;
+        footer.style.display = 'none';
+        stage.innerHTML =
+          '<div style="background:var(--surface);border:1px solid var(--border);border-radius:22px;padding:26px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;">' +
+            '<div style="width:48px;height:48px;border-radius:50%;background:var(--accent);color:var(--accent-text);display:flex;align-items:center;justify-content:center;">' +
+              '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>' +
+            '</div>' +
+            '<div style="font-size:20px;font-weight:700;">今日 12 个词块已刷完</div>' +
+            '<div style="font-size:13px;color:var(--text-2);line-height:1.5;">储备词块已同步至生词笔记，下一步进入句型造句或直接去 Alex 对话验收。</div>' +
+            '<button class="cta-primary pressable" onclick="openSentencesPage()">去「每日句型」练造句</button>' +
+            '<button class="cta-secondary pressable" onclick="openChatPage(\'alex\')">去 Alex 对话实战验收</button>' +
+            '<button class="mini-pill pressable" onclick="initWords();renderWords();">再刷一遍</button>' +
+          '</div>';
+        return;
+      }
+
+      footer.style.display = 'grid';
+      document.getElementById('wordsCounter').textContent = Math.min(done + 1, total) + ' / ' + total;
+      var item = findWord(state.wordsQueue[0]);
+      var note = state.notebook[item.phrase];
+      var st = note ? note.status : 'new';
+      var stTxt = st === 'mastered' ? '已掌握' : (st === 'learning' ? '储备中' : '未学');
+      var blur = state.blindMode && !state.blindRevealed;
+
+      stage.innerHTML =
+        '<div class="word-card">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+            '<span class="tag">' + item.cat + '</span>' +
+            '<span class="status-badge ' + st + '">' + stTxt + '</span>' +
+          '</div>' +
+          '<div class="' + (blur ? 'pressable' : '') + '" onclick="if(state.blindMode&&!state.blindRevealed){state.blindRevealed=true;renderWords();}">' +
+            '<div class="word-phrase ' + (blur ? 'blind-blur' : '') + '">' + item.phrase + '</div>' +
+            '<div class="word-ipa ' + (blur ? 'blind-blur' : '') + '">' + item.ipa + '</div>' +
+          '</div>' +
+          (blur ? '<div class="mini-pill pressable" style="align-self:flex-start;" onclick="state.blindRevealed=true;renderWords();">盲听中 · 轻点揭示拼写与释义</div>' : '') +
+          '<div class="audio-strip">' +
+            '<button class="play-btn pressable ' + (state.wordPlaying === 'chunk' ? 'playing' : '') + '" onclick="playWordAudio(\'chunk\')">' +
+              '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>' +
+            '</button>' +
+            waveHtml(state.wordPlaying === 'chunk') +
+            '<button class="mini-pill pressable" onclick="state.wordSpeed=state.wordSpeed===\'1.0x\'?\'0.75x\':\'1.0x\';renderWords();">' + state.wordSpeed + '</button>' +
+          '</div>' +
+          '<div style="font-size:16px;font-weight:600;" class="' + (blur ? 'blind-blur pressable' : '') + '" onclick="if(state.blindMode){state.blindRevealed=true;renderWords();}">' + item.zh + '</div>' +
+          '<div class="example-box">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+              '<span style="font-size:11.5px;font-weight:600;color:var(--text-3);">真实语境例句</span>' +
+              '<button class="mini-pill pressable ' + (state.wordPlaying === 'example' ? 'active' : '') + '" onclick="playWordAudio(\'example\')">听例句</button>' +
+            '</div>' +
+            '<div style="font-size:14px;line-height:1.55;">' + item.exEn + '</div>' +
+            '<div style="font-size:12.5px;color:var(--text-2);line-height:1.5;padding-top:6px;border-top:1px solid var(--border);">' + item.exZh + '</div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    /* ============================================================
+       SUB-PAGE 2: 每日句型 (#page-sentences)
+       ============================================================ */
+    var sentTimer = null;
+
+    function openSentencesPage() {
+      stopAllReading();
+      renderSentences();
+      updateMiniReview();
+      openSubPage('page-sentences');
+    }
+
+    function toggleMiniReview() {
+      state.miniReviewOpen = !state.miniReviewOpen;
+      if (!state.miniReviewOpen) {
+        state.miniReviewPlaying = false;
+        stopSpeech();
+      }
+      updateMiniReview();
+    }
+
+    function toggleMiniReviewPlay() {
+      var keys = Object.keys(state.notebook);
+      if (!keys.length) return showToast('生词笔记暂无词块');
+      state.miniReviewPlaying = !state.miniReviewPlaying;
+      if (state.miniReviewPlaying) {
+        var ph = keys[state.miniReviewIdx % keys.length];
+        speakText(ph, 0.92, function() { state.miniReviewPlaying = false; updateMiniReview(); });
+      } else {
+        stopSpeech();
+      }
+      updateMiniReview();
+    }
+
+    function stepMiniReview(d) {
+      var keys = Object.keys(state.notebook);
+      if (!keys.length) return;
+      state.miniReviewIdx = (state.miniReviewIdx + d + keys.length) % keys.length;
+      state.miniReviewPlaying = true;
+      speakText(keys[state.miniReviewIdx], 0.92, function() { state.miniReviewPlaying = false; updateMiniReview(); });
+      updateMiniReview();
+    }
+
+    function updateMiniReview() {
+      document.getElementById('miniReviewStrip').classList.toggle('open', state.miniReviewOpen);
+      document.getElementById('btnMiniReview').classList.toggle('active', state.miniReviewOpen);
+      var keys = Object.keys(state.notebook);
+      var ph = keys.length ? keys[state.miniReviewIdx % keys.length] : 'push back the schedule';
+      document.getElementById('miniReviewText').textContent = '随身词块复习 · ' + ph;
+      document.getElementById('miniReviewZh').textContent = state.notebook[ph] ? state.notebook[ph].zh : '推迟排期';
+      document.getElementById('miniReviewPlayBtn').innerHTML = state.miniReviewPlaying
+        ? '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+        : '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+    }
+
+    function highlightChunks(text, chunks) {
+      var html = text;
+      var sorted = chunks.slice().sort(function(a, b) { return b.length - a.length; });
+      for (var i = 0; i < sorted.length; i++) {
+        var ck = sorted[i];
+        var st = state.notebook[ck] ? state.notebook[ck].status : 'new';
+        var re = new RegExp('(' + ck.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+        html = html.replace(re, '<span class="chunk-token ' + st + '" onclick="openChunkSheet(\'' + escAttr(ck) + '\')">$1</span>');
+      }
+      return html;
+    }
+
+    function renderSentences() {
+      var trk = getActiveTrack();
+      document.getElementById('sentTrackName').textContent = trk.title;
+      document.getElementById('sentProgLabel').textContent = trk.stepLabel;
+      document.getElementById('sentProgFill').style.width = trk.pct + '%';
+
+      var dots = trk.drills.map(function(_, idx) {
+        var done = !!state.drillDone[trk.id + '_' + idx];
+        return '<span style="width:22px;height:4px;border-radius:999px;background:' + (done ? 'var(--accent)' : 'var(--surface-2)') + ';"></span>';
+      }).join('');
+
+      var drillsHtml = trk.drills.map(function(d, idx) {
+        var done = !!state.drillDone[trk.id + '_' + idx];
+        return (
+          '<div class="drill-item">' +
+            '<div style="font-size:13.5px;font-weight:600;line-height:1.45;">' + d.zh + '</div>' +
+            (done ? '<div style="padding:8px 10px;border-radius:9px;background:var(--accent-tint);font-size:13px;font-weight:600;">' + d.en + '</div>' : '') +
+            '<button class="drill-btn pressable ' + (done ? 'done' : '') + '" onclick="runDrill(' + idx + ')">' +
+              '<span>' + (done ? '已练顺 · 点击重听示范' : '按住跟读 / 模拟开口') + '</span>' +
+            '</button>' +
+          '</div>'
+        );
+      }).join('');
+
+      document.getElementById('sentencesScroll').innerHTML =
+        '<div class="sticky-audio">' +
+          '<button class="play-btn pressable ' + (state.sentPlaying ? 'playing' : '') + '" onclick="toggleSentAudio()">' +
+            '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">' +
+              (state.sentPlaying ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>' : '<polygon points="6 4 20 12 6 20 6 4"/>') +
+            '</svg>' +
+          '</button>' +
+          waveHtml(state.sentPlaying) +
+          '<button class="mini-pill pressable" onclick="state.sentSpeed=state.sentSpeed===\'1.0x\'?\'0.75x\':\'1.0x\';renderSentences();">' + state.sentSpeed + '</button>' +
+          '<button class="mini-pill pressable ' + (state.sentShowZh ? 'active' : '') + '" onclick="state.sentShowZh=!state.sentShowZh;renderSentences();">译</button>' +
+        '</div>' +
+
+        '<div class="step-block">' +
+          '<div class="step-kicker"><span class="step-kicker-left"><span class="lime-dot"></span>01 · 听读输入</span><span>点击虚线词块原地查义</span></div>' +
+          '<div style="font-size:17.5px;font-weight:700;line-height:1.38;">' + trk.headline + '</div>' +
+          '<div class="material-box">' +
+            '<div style="font-size:11.5px;color:var(--text-3);display:flex;justify-content:space-between;"><span>' + trk.meta + '</span><span>真实语料</span></div>' +
+            '<div style="font-size:15.5px;line-height:1.82;">' + highlightChunks(trk.en, trk.chunks) + '</div>' +
+            (state.sentShowZh ? '<div style="font-size:13px;color:var(--text-2);line-height:1.65;padding-top:10px;border-top:1px solid var(--border);">' + trk.zh + '</div>' : '') +
+          '</div>' +
+        '</div>' +
+
+        '<div class="step-block">' +
+          '<div class="step-kicker"><span class="step-kicker-left"><span class="lime-dot"></span>02 · 句型内化</span><div style="display:flex;gap:5px;">' + dots + '</div></div>' +
+          '<div class="skeleton-box">' + trk.skeleton + '</div>' +
+          drillsHtml +
+        '</div>' +
+
+        '<div class="step-block" style="padding-bottom:44px;">' +
+          '<div class="step-kicker"><span class="step-kicker-left"><span class="lime-dot"></span>03 · 实战检验</span><span>亲口说出点亮 #9BF221</span></div>' +
+          '<button class="cta-primary pressable" onclick="openChatPage(\'' + trk.friendId + '\')">' +
+            '<span>去回复 ' + trk.friendName + '（实战验收）</span>' +
+          '</button>' +
+        '</div>';
+    }
+
+    function toggleSentAudio() {
+      var trk = getActiveTrack();
+      state.sentPlaying = !state.sentPlaying;
+      clearTimeout(sentTimer);
+      if (state.sentPlaying) {
+        speakText(trk.en, parseFloat(state.sentSpeed));
+        sentTimer = setTimeout(function() { state.sentPlaying = false; renderSentences(); }, 3800);
+      } else {
+        stopSpeech();
+      }
+      renderSentences();
+    }
+
+    function runDrill(idx) {
+      var trk = getActiveTrack();
+      state.drillDone[trk.id + '_' + idx] = true;
+      speakText(trk.drills[idx].en, 0.95);
+      renderSentences();
+    }
+
+    function openChunkSheet(chunk, customObj, sourceLabel) {
+      var info = customObj || CHUNK_DICT[chunk];
+      if (!info) return;
+      if (!state.notebook[chunk]) {
+        state.notebook[chunk] = {
+          status: 'learning',
+          ipa: info.ipa || '',
+          zh: info.zh || '',
+          source: sourceLabel || ('每日句型 · ' + getActiveTrack().title)
+        };
+        showToast('「' + chunk + '」已自动转为储备中并同步生词笔记');
+        syncCounters();
+        renderChatList();
+        if (document.getElementById('page-sentences').classList.contains('active')) renderSentences();
+        if (document.getElementById('page-article').classList.contains('active')) renderArticle();
+      }
+      speakText(chunk, 0.9);
+      var st = state.notebook[chunk].status;
+      document.getElementById('chunkSheetBody').innerHTML =
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+          '<span style="font-size:18px;font-weight:700;">' + chunk + '</span>' +
+          '<span class="status-badge ' + st + '">' + (st === 'mastered' ? '已掌握' : '储备中') + '</span>' +
+        '</div>' +
+        '<div style="font-size:13px;color:var(--text-3);">' + (info.ipa || '') + (info.stress ? ' · 重音：' + info.stress : '') + '</div>' +
+        '<div style="font-size:15.5px;font-weight:600;">' + info.zh + '</div>' +
+        (info.ex ? '<div style="padding:12px;border-radius:12px;background:var(--surface);font-size:13.5px;line-height:1.5;">' + info.ex + '</div>' : '') +
+        '<div style="display:flex;gap:10px;margin-top:4px;">' +
+          '<button class="cta-secondary pressable" style="flex:1;" onclick="speakText(\'' + escAttr(chunk) + '\', 0.85)">听发音</button>' +
+          '<button class="cta-primary pressable" style="flex:1;" onclick="closeChunkSheet()">已收进生词笔记</button>' +
+        '</div>';
+      document.getElementById('chunkSheet').classList.add('open');
+    }
+
+    function closeChunkSheet() {
+      document.getElementById('chunkSheet').classList.remove('open');
+    }
+
+    function openTrackSheet() {
+      document.getElementById('trackSheetList').innerHTML = TRACKS.map(function(t) {
+        var act = t.id === state.trackId;
+        return (
+          '<div class="pressable" onclick="selectTrack(\'' + t.id + '\')" style="padding:14px;border-radius:15px;background:var(--surface);border:1.5px solid ' + (act ? 'var(--accent)' : 'var(--border)') + ';display:flex;align-items:center;justify-content:space-between;">' +
+            '<div><div style="font-size:15px;font-weight:700;">' + t.title + '</div><div style="font-size:12px;color:var(--text-3);margin-top:2px;">' + t.stepLabel + ' · 对应实战：' + t.friendName + '</div></div>' +
+            (act ? '<span class="status-badge mastered">当前</span>' : '<span class="mini-pill">切换</span>') +
+          '</div>'
+        );
+      }).join('');
+      document.getElementById('trackSheet').classList.add('open');
+    }
+
+    function closeTrackSheet() {
+      document.getElementById('trackSheet').classList.remove('open');
+    }
+
+    function selectTrack(id) {
+      state.trackId = id;
+      closeTrackSheet();
+      renderSentences();
+      renderChatList();
+    }
+
+    /* ============================================================
+       SUB-PAGE 3 & 4: 每日阅读 & 正文 (#page-reading / #page-article)
+       ============================================================ */
+    var readTick = null;
+
+    function openReadingPage() {
+      renderReadingList();
+      openSubPage('page-reading');
+    }
+
+    function renderReadingList() {
+      document.getElementById('readingListBox').innerHTML = READINGS.map(function(a, idx) {
+        var done = !!state.readDoneIds[a.id];
+        return (
+          '<div class="article-row pressable" onclick="openArticlePage(' + idx + ', false, false)">' +
+            '<div class="article-num">' + a.num + '</div>' +
+            '<div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;">' +
+              '<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text-3);"><span class="tag">' + a.cat + '</span><span>' + a.dur + '</span></div>' +
+              '<div style="font-size:15px;font-weight:600;line-height:1.35;">' + a.enTitle + '</div>' +
+              '<div style="font-size:12.5px;color:var(--text-2);">' + a.zhTitle + '</div>' +
+            '</div>' +
+            (done ? '<span style="width:18px;height:18px;border-radius:50%;background:var(--accent-tint);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:2px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="var(--text)" stroke-width="2.4"><polyline points="20 6 9 17 4 12"/></svg></span>' : '') +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    function getReadRate() {
+      return state.readSpeeds[state.readSpeedIdx];
+    }
+
+    function cycleReadSpeed() {
+      state.readSpeedIdx = (state.readSpeedIdx + 1) % state.readSpeeds.length;
+      if (state.articlePlaying) speakArticle(state.articleIdx);
+      if (document.getElementById('page-article').classList.contains('active')) renderArticleDock();
+    }
+
+    function speakArticle(idx) {
+      var a = READINGS[idx];
+      if (!a) return;
+      var txt = a.enTitle + '. ' + a.paras.map(function(p) { return p.en; }).join(' ');
+      speakText(txt, getReadRate());
+    }
+
+    function startPlaylistInArticle() {
+      var startIdx = 0;
+      for (var i = 0; i < READINGS.length; i++) {
+        if (!state.readDoneIds[READINGS[i].id]) {
+          startIdx = i;
+          break;
+        }
+      }
+      openArticlePage(startIdx, true, true);
+      showToast('已进入沉浸听读 · 开启 10 篇连播模式');
+    }
+
+    function openArticlePage(idx, autoPlay, playlistMode) {
+      stopAllReading();
+      state.articleIdx = idx;
+      state.articleProg = 0;
+      if (typeof playlistMode === 'boolean') {
+        state.isPlaylistMode = playlistMode;
+      }
+      renderArticle();
+      openSubPage('page-article');
+      var sc = document.getElementById('articleScroll');
+      if (sc) sc.scrollTop = 0;
+      if (autoPlay) startArticlePlayback();
+    }
+
+    function leaveArticleToReading() {
+      stopAllReading();
+      state.isPlaylistMode = false;
+      openReadingPage();
+    }
+
+    function togglePlaylistMode() {
+      state.isPlaylistMode = !state.isPlaylistMode;
+      updateArticleHeaderPill();
+      showToast(state.isPlaylistMode ? '已开启 10 篇自动连播' : '已切换为单篇听读模式');
+    }
+
+    function startArticlePlayback() {
+      if (state.articleProg >= 100) state.articleProg = 0;
+      state.articlePlaying = true;
+      speakArticle(state.articleIdx);
+      startArticleTimer();
+      renderArticleDock();
+    }
+
+    function toggleArticlePlay() {
+      if (state.articlePlaying) {
+        stopAllReading();
+        renderArticleDock();
+      } else {
+        startArticlePlayback();
+      }
+    }
+
+    function stepArticle(d) {
+      var nextIdx = (state.articleIdx + d + READINGS.length) % READINGS.length;
+      var shouldAutoPlay = state.isPlaylistMode || state.articlePlaying;
+      openArticlePage(nextIdx, shouldAutoPlay, state.isPlaylistMode);
+    }
+
+    function stopAllReading() {
+      state.articlePlaying = false;
+      clearInterval(readTick);
+      stopSpeech();
+    }
+
+    function startArticleTimer() {
+      clearInterval(readTick);
+      readTick = setInterval(function() {
+        if (!state.articlePlaying) return;
+        state.articleProg += 3.2 * getReadRate();
+        if (state.articleProg >= 100) {
+          state.articleProg = 100;
+          var cur = READINGS[state.articleIdx];
+          if (cur) {
+            state.readDoneIds[cur.id] = true;
+            syncCounters();
+          }
+          if (state.isPlaylistMode) {
+            if (state.articleIdx < READINGS.length - 1) {
+              state.articleIdx += 1;
+              state.articleProg = 0;
+              renderArticle();
+              var sc = document.getElementById('articleScroll');
+              if (sc) sc.scrollTop = 0;
+              speakArticle(state.articleIdx);
+              showToast('本篇已读 · 自动连播第 ' + (state.articleIdx + 1) + ' / 10 篇');
+            } else {
+              stopAllReading();
+              state.isPlaylistMode = false;
+              updateArticleHeaderPill();
+              renderArticleDock();
+              showToast('今日 10 篇双语听力已全部连播完成');
+            }
+          } else {
+            stopAllReading();
+            renderArticleDock();
+            showToast('本篇听读完成 · 已标记已读');
+          }
+          return;
+        }
+        var fill = document.getElementById('articleProgFill');
+        if (fill) fill.style.width = Math.min(state.articleProg, 100) + '%';
+      }, 260);
+    }
+
+    function updateArticleHeaderPill() {
+      var pill = document.getElementById('articleStatusPill');
+      if (!pill) return;
+      var numText = (state.articleIdx + 1) + ' / ' + READINGS.length;
+      if (state.isPlaylistMode) {
+        pill.classList.add('active');
+        pill.innerHTML = '<span class="playlist-dot"></span><span>连播中 · ' + numText + '</span>';
+      } else {
+        pill.classList.remove('active');
+        pill.textContent = numText;
+      }
+    }
+
+    function renderArticleDock() {
+      var dock = document.getElementById('articlePlayerDock');
+      if (!dock) return;
+      dock.innerHTML =
+        '<div class="article-prog-row">' +
+          '<div style="width:74px;flex-shrink:0;">' + waveHtml(state.articlePlaying) + '</div>' +
+          '<div class="article-prog-track"><div class="article-prog-fill" id="articleProgFill" style="width:' + Math.min(state.articleProg, 100) + '%;"></div></div>' +
+          '<span style="font-size:11px;font-weight:600;color:var(--text-3);width:34px;text-align:right;flex-shrink:0;">' + (state.articleIdx + 1) + '/10</span>' +
+        '</div>' +
+        '<div class="article-ctrl-row">' +
+          '<button class="mini-pill pressable" onclick="cycleReadSpeed()">' + getReadRate() + 'x</button>' +
+          '<div class="article-ctrl-center">' +
+            '<button class="article-step-btn pressable" onclick="stepArticle(-1)" title="上一篇">' +
+              '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2"/></svg>' +
+            '</button>' +
+            '<button class="article-main-play pressable" onclick="toggleArticlePlay()" title="播放/暂停">' +
+              (state.articlePlaying
+                ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>'
+                : '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"/></svg>') +
+            '</button>' +
+            '<button class="article-step-btn pressable" onclick="stepArticle(1)" title="下一篇">' +
+              '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2"/></svg>' +
+            '</button>' +
+          '</div>' +
+          '<button class="mini-pill pressable ' + (state.articleShowZh ? 'active' : '') + '" onclick="state.articleShowZh=!state.articleShowZh;renderArticle();">译</button>' +
+        '</div>';
+    }
+
+    function renderArticle() {
+      var a = READINGS[state.articleIdx];
+      updateArticleHeaderPill();
+      var keys = Object.keys(a.phrases);
+
+      var parasHtml = a.paras.map(function(p) {
+        var enHtml = p.en;
+        for (var i = 0; i < keys.length; i++) {
+          var ph = keys[i];
+          var st = state.notebook[ph] ? state.notebook[ph].status : 'new';
+          var re = new RegExp('(' + ph.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+          enHtml = enHtml.replace(re, '<span class="chunk-token ' + st + '" onclick="tapArticlePhrase(\'' + escAttr(ph) + '\')">$1</span>');
+        }
+        return (
+          '<div style="margin-bottom:20px;">' +
+            '<div style="font-size:16px;line-height:1.82;">' + enHtml + '</div>' +
+            (state.articleShowZh ? '<div style="margin-top:8px;font-size:13.5px;color:var(--text-2);line-height:1.65;">' + p.zh + '</div>' : '') +
+          '</div>'
+        );
+      }).join('');
+
+      document.getElementById('articleScroll').innerHTML =
+        '<div style="padding:18px 20px 36px;">' +
+          '<div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-3);margin-bottom:10px;"><span class="tag">' + a.cat + '</span><span>' + a.dur + ' · 轻点虚线表达可收进生词笔记</span></div>' +
+          '<div style="font-size:21px;font-weight:700;line-height:1.3;margin-bottom:6px;">' + a.enTitle + '</div>' +
+          '<div style="font-size:14px;color:var(--text-2);margin-bottom:22px;">' + a.zhTitle + '</div>' +
+          parasHtml +
+        '</div>';
+
+      renderArticleDock();
+    }
+
+    function tapArticlePhrase(ph) {
+      var a = READINGS[state.articleIdx];
+      var info = a.phrases[ph];
+      if (info) openChunkSheet(ph, info, '每日阅读 · ' + a.num);
+    }
+
+    /* ============================================================
+       SUB-PAGE 5: 聊天实战页 (#page-chat)
+       ============================================================ */
+    function setCantSayUI(isOpen) {
+      state.cantSayOpen = !!isOpen;
+      var drawer = document.getElementById('scaffoldDrawer');
+      var b1 = document.getElementById('btnCantSayVoice');
+      var b2 = document.getElementById('btnCantSayText');
+      if (drawer) drawer.classList.toggle('open', state.cantSayOpen);
+      if (b1) b1.classList.toggle('active', state.cantSayOpen);
+      if (b2) b2.classList.toggle('active', state.cantSayOpen);
+    }
+
+    function hideChineseNudge() {
+      var n = document.getElementById('chineseNudge');
+      if (n) n.classList.remove('show');
+    }
+
+    function getAllKnownChunks() {
+      var map = {};
+      Object.keys(CHUNK_DICT).forEach(function(k) { map[k] = CHUNK_DICT[k]; });
+      DAILY_WORDS.forEach(function(w) {
+        if (!map[w.phrase]) map[w.phrase] = { ipa: w.ipa, zh: w.zh, ex: w.exEn };
+      });
+      return map;
+    }
+
+    function highlightChatChunks(text, clickable) {
+      var pool = getAllKnownChunks();
+      var keys = Object.keys(pool).sort(function(a, b) { return b.length - a.length; });
+      var html = text;
+      for (var i = 0; i < keys.length; i++) {
+        var ck = keys[i];
+        if (html.toLowerCase().indexOf(ck.toLowerCase()) === -1) continue;
+        var st = state.notebook[ck] ? state.notebook[ck].status : 'new';
+        var re = new RegExp('(' + ck.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+        if (clickable) {
+          html = html.replace(re, '<span class="chunk-token ' + st + '" onclick="tapChatChunk(\'' + escAttr(ck) + '\')">$1</span>');
+        } else {
+          html = html.replace(re, '<span class="chunk-token ' + st + '" style="cursor:default;">$1</span>');
+        }
+      }
+      return html;
+    }
+
+    function tapChatChunk(ck) {
+      var pool = getAllKnownChunks();
+      var info = pool[ck];
+      var c = state.chats[state.activeChatId];
+      if (info) openChunkSheet(ck, info, '对话听读 · ' + (c ? c.name : '实战'));
+    }
+
+    function openChatPage(id) {
+      var c = state.chats[id];
+      if (!c) return;
+      stopAllReading();
+      state.activeChatId = id;
+      c.unread = 0;
+
+      var topAv = document.getElementById('chatTopAvatar');
+      topAv.textContent = c.init;
+      topAv.className = 'avatar-sm' + (id === 'eva' ? ' eva' : '');
+      document.getElementById('chatTopName').textContent = c.name;
+      document.getElementById('chatTopRole').textContent = c.role;
+
+      var showCantSay = id === 'eva' ? 'none' : 'inline-flex';
+      document.getElementById('btnCantSayVoice').style.display = showCantSay;
+      document.getElementById('btnCantSayText').style.display = showCantSay;
+      setCantSayUI(false);
+      hideChineseNudge();
+      document.getElementById('holdTalkText').textContent = id === 'eva' ? '点击向 Eva 提问' : '按住说英语';
+      setInputMode('voice');
+
+      var archBar = document.getElementById('tempArchiveBar');
+      if (archBar) archBar.classList.toggle('show', id === 'kevin_temp' && state.kevinArchived);
+
+      renderChatList();
+      renderMessages();
+      openSubPage('page-chat');
+    }
+
+    function renderMessages() {
+      var c = state.chats[state.activeChatId];
+      var box = document.getElementById('chatMessagesBox');
+      if (!c || !box) return;
+
+      box.innerHTML = c.messages.map(function(m) {
+        var self = m.sender === 'self';
+        var avCls = 'avatar-sm' + (!self && c.id === 'eva' ? ' eva' : '');
+        var avTxt = self ? 'X' : c.init;
+        var inner = '';
+        var tools = '';
+
+        if (m.type === 'voice') {
+          var expanded = !!state.understandStage[m.id];
+          var enLine = (self || expanded)
+            ? '<div class="voice-sub-en">' + (self ? m.en : highlightChatChunks(m.en, true)) + '</div>'
+            : '';
+          var zhLine = (!self && expanded && m.zh)
+            ? '<div class="voice-sub-zh">' + m.zh + '</div>'
+            : '';
+          inner =
+            '<div class="bubble ' + (self ? 'self' : 'other') + '">' +
+              '<div style="display:flex;align-items:center;gap:10px;min-width:164px;">' +
+                '<button class="play-btn pressable" style="width:28px;height:28px;" onclick="playBubble(this, \'' + escAttr(m.en) + '\', ' + (expanded ? 0.85 : 1.0) + ')">' +
+                  '<svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>' +
+                '</button>' +
+                waveHtml(false) +
+                '<span style="font-size:11px;opacity:0.7;">' + m.sec + '"</span>' +
+              '</div>' +
+              enLine + zhLine +
+            '</div>';
+          if (!self) {
+            tools =
+              '<div class="bubble-tools">' +
+                '<button class="bubble-chip pressable ' + (expanded ? 'active' : '') + '" onclick="cycleUnderstand(\'' + m.id + '\', \'' + escAttr(m.en) + '\')">' + (expanded ? '收起原文' : '听不懂') + '</button>' +
+              '</div>';
+          }
+        } else {
+          inner = '<div class="bubble ' + (self ? 'self' : 'other') + '">' + m.text + '</div>';
+        }
+
+        return (
+          '<div class="msg-row ' + (self ? 'self' : '') + '">' +
+            '<div class="' + avCls + '">' + avTxt + '</div>' +
+            '<div class="msg-col">' + inner + tools + '</div>' +
+          '</div>'
+        );
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function playBubble(btn, text, rate) {
+      var bars = btn.nextElementSibling;
+      btn.classList.add('playing');
+      bars.classList.add('playing');
+      speakText(text, rate);
+      setTimeout(function() {
+        btn.classList.remove('playing');
+        bars.classList.remove('playing');
+      }, 2200);
+    }
+
+    function cycleUnderstand(id, en) {
+      var next = !state.understandStage[id];
+      state.understandStage[id] = next;
+      if (next) speakText(en, 0.85);
+      renderMessages();
+    }
+
+    function toggleCantSay() {
+      var c = state.chats[state.activeChatId];
+      if (!c || c.id === 'eva') return;
+      hideChineseNudge();
+      setCantSayUI(!state.cantSayOpen);
+      var drawer = document.getElementById('scaffoldDrawer');
+      if (state.cantSayOpen) {
+        drawer.innerHTML =
+          '<div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-3);"><span>地道回复脚手架 · 选用后亲口说出即点亮已掌握</span><span class="pressable" onclick="toggleCantSay()">收起</span></div>' +
+          (c.options || []).map(function(op, i) {
+            return (
+              '<div class="scaffold-opt pressable" onclick="sendScaffold(' + i + ')">' +
+                '<div style="flex:1;min-width:0;"><div style="font-size:13px;font-weight:600;line-height:1.45;">' + highlightChatChunks(op.en, false) + '</div><div style="font-size:11px;color:var(--text-3);margin-top:2px;">' + op.zh + '</div></div>' +
+                '<span class="mini-pill active">语音发送</span>' +
+              '</div>'
+            );
+          }).join('');
+      }
+    }
+
+    function sendScaffold(idx) {
+      var c = state.chats[state.activeChatId];
+      if (!c || !c.options || !c.options[idx]) return;
+      setCantSayUI(false);
+      sendEnglish(c.options[idx].en);
+    }
+
+    function quickVoiceSend() {
+      var c = state.chats[state.activeChatId];
+      if (!c) return;
+      hideChineseNudge();
+      if (c.id === 'eva') {
+        c.messages.push({ id: 'u_' + Date.now(), sender: 'self', type: 'text', text: 'Eva，今天怎么安排练习最扎实？' });
+        c.messages.push({ id: 'e_' + Date.now(), sender: 'other', type: 'text', text: '先刷完「每日单词」12 个词块，再去「每日句型」练顺造句，最后进 Alex 对话亲口用出来，词块就会点亮 #9BF221 已掌握。' });
+        renderMessages();
+        return;
+      }
+      if (c.options && c.options.length) {
+        var idx = c.replyCursor || 0;
+        c.replyCursor = (idx + 1) % c.options.length;
+        sendEnglish(c.options[idx].en);
+      }
+    }
+
+    function setInputMode(mode) {
+      document.getElementById('voiceInputRow').style.display = mode === 'voice' ? 'flex' : 'none';
+      document.getElementById('textInputRow').style.display = mode === 'text' ? 'flex' : 'none';
+      if (mode === 'text') {
+        setTimeout(function() { document.getElementById('chatTextInput').focus(); }, 30);
+      }
+    }
+
+    function sendTextMsg() {
+      var inp = document.getElementById('chatTextInput');
+      var val = (inp.value || '').trim();
+      if (!val) return;
+      var c = state.chats[state.activeChatId];
+      if (!c) return;
+
+      if (c.id !== 'eva' && /^[\u4e00-\u9fa5\s，。！？、；：“”‘’（）]+$/.test(val)) {
+        document.getElementById('chineseNudge').classList.add('show');
+        return;
+      }
+      hideChineseNudge();
+      inp.value = '';
+      if (c.id === 'eva') {
+        c.messages.push({ id: 'u_' + Date.now(), sender: 'self', type: 'text', text: val });
+        c.messages.push({ id: 'e_' + Date.now(), sender: 'other', type: 'text', text: '收到！随时可回到消息列表进入「生词笔记」查看收藏词块，或继续刷词与实战。' });
+        renderMessages();
+        return;
+      }
+      sendEnglish(val);
+    }
+
+    function sendEnglish(enText) {
+      var c = state.chats[state.activeChatId];
+      if (!c) return;
+      c.messages.push({ id: 's_' + Date.now(), sender: 'self', type: 'voice', sec: 5, en: enText });
+      c.preview = '[语音 5"] ' + enText;
+      c.time = '刚刚';
+      speakText(enText, 1.0);
+
+      var lower = enText.toLowerCase();
+      var hit = [];
+      var pool = getAllKnownChunks();
+
+      Object.keys(pool).forEach(function(k) {
+        if (lower.indexOf(k.toLowerCase()) !== -1) {
+          if (!state.notebook[k] || state.notebook[k].status !== 'mastered') {
+            state.notebook[k] = { status: 'mastered', ipa: pool[k].ipa, zh: pool[k].zh, source: '实战验收 · ' + c.name };
+            hit.push(k);
+          }
+        }
+      });
+
+      if (hit.length) {
+        showToast('实战验收通过 · 「' + hit[0] + '」已点亮 #9BF221 已掌握');
+        var wrap = '复盘：你在和 ' + c.name + ' 的对话中自然用出了 "' + hit.join('"、"') + '"，已全局点亮 #9BF221 已掌握。';
+        state.chats.eva.messages.push({ id: 'ev_' + Date.now(), sender: 'other', type: 'text', text: wrap });
+        state.chats.eva.preview = wrap;
+        state.chats.eva.time = '刚刚';
+        syncCounters();
+      }
+
+      renderMessages();
+      renderChatList();
+
+      setTimeout(function() {
+        var rEn = c.id === 'alex'
+          ? 'Three days works on my end—appreciate you covering the air freight and letting me know early! Let us lock it in.'
+          : 'Sounds great! Appreciate the quick update—talk soon.';
+        var rZh = c.id === 'alex'
+          ? '推迟三天我这边没问题——感谢你们承担空运运费并提前告知！就这样定下来。'
+          : '太好了！感谢及时同步——回头聊。';
+        c.messages.push({ id: 'r_' + Date.now(), sender: 'other', type: 'voice', sec: 4, en: rEn, zh: rZh });
+        c.preview = '[语音 4"] ' + rEn;
+        speakText(rEn, 1.0);
+        if (c.id === 'kevin_temp') {
+          state.kevinArchived = true;
+          var archBar = document.getElementById('tempArchiveBar');
+          if (archBar && state.activeChatId === 'kevin_temp') archBar.classList.add('show');
+        }
+        renderMessages();
+        renderChatList();
+        if (state.obActive && c.id === 'alex' && hit.length) {
+          setTimeout(function() {
+            state.obStep = 4;
+            closeAllSubPages();
+            renderOnboarding();
+            document.getElementById('page-onboarding').classList.add('active');
+          }, 950);
+        }
+      }, 520);
+    }
+
+    /* ============================================================
+       SUB-PAGE 6: 生词笔记 (#page-notes)
+       ============================================================ */
+    function openNotesPage(filter) {
+      state.notesFilter = filter || 'ALL';
+      var chips = document.querySelectorAll('#notesFilterBar .filter-chip');
+      for (var i = 0; i < chips.length; i++) {
+        var t = chips[i].textContent;
+        chips[i].classList.toggle('active',
+          (state.notesFilter === 'ALL' && t === '全部') ||
+          (state.notesFilter === 'learning' && t === '储备中') ||
+          (state.notesFilter === 'mastered' && t === '已掌握')
+        );
+      }
+      renderNotes();
+      document.getElementById('page-notes').classList.add('active');
+    }
+
+    function closeNotesPage() {
+      document.getElementById('page-notes').classList.remove('active');
+    }
+
+    function setNotesFilter(btn, val) {
+      state.notesFilter = val;
+      var chips = document.querySelectorAll('#notesFilterBar .filter-chip');
+      for (var i = 0; i < chips.length; i++) chips[i].classList.remove('active');
+      btn.classList.add('active');
+      renderNotes();
+    }
+
+    function renderNotes() {
+      var box = document.getElementById('notesListBox');
+      var keys = Object.keys(state.notebook).filter(function(k) {
+        return state.notesFilter === 'ALL' || state.notebook[k].status === state.notesFilter;
+      });
+      if (!keys.length) {
+        box.innerHTML = '<div style="padding:36px 12px;text-align:center;font-size:13px;color:var(--text-3);">暂无该状态词块</div>';
+        return;
+      }
+      box.innerHTML = keys.map(function(k) {
+        var n = state.notebook[k];
+        var m = n.status === 'mastered';
+        return (
+          '<div class="pressable" onclick="speakText(\'' + escAttr(k) + '\', 0.9)" style="padding:13px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--border);margin-bottom:8px;display:flex;flex-direction:column;gap:4px;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="font-size:15px;font-weight:700;">' + k + '</span><span class="status-badge ' + (m ? 'mastered' : 'learning') + '">' + (m ? '已掌握' : '储备中') + '</span></div>' +
+            '<div style="font-size:13.5px;">' + n.zh + '</div>' +
+            '<div style="font-size:11px;color:var(--text-3);">' + (n.ipa || '') + ' · ' + (n.source || '') + '</div>' +
+          '</div>'
+        );
+      }).join('');
+    }
+
+    /* ============================================================
+       TAB 2: 人脉 (30 CONTACTS)
+       ============================================================ */
+    function setContactFilter(btn, val) {
+      state.contactFilter = val;
+      var chips = document.querySelectorAll('#contactFilterBar .filter-chip');
+      for (var i = 0; i < chips.length; i++) chips[i].classList.remove('active');
+      btn.classList.add('active');
+      renderContacts();
+    }
+
+    function renderContacts() {
+      var groups = ['职场外贸', '日常生活', '心动社交'];
+      var filtered = CONTACTS_30.filter(function(c) {
+        return state.contactFilter === 'ALL' || c.cat === state.contactFilter;
+      });
+      var byGroup = {};
+      filtered.forEach(function(c) {
+        if (!byGroup[c.cat]) byGroup[c.cat] = [];
+        byGroup[c.cat].push(c);
+      });
+
+      document.getElementById('contactsBox').innerHTML = groups.filter(function(g) { return byGroup[g] && byGroup[g].length; }).map(function(g) {
+        var rows = byGroup[g].map(function(c) {
+          return (
+            '<div class="chat-item pressable" onclick="openChatPage(\'' + c.id + '\')">' +
+              '<div class="avatar">' + c.init + '</div>' +
+              '<div class="chat-item-body">' +
+                '<div class="row-top"><div class="row-title-wrap"><span class="row-name">' + c.name + '</span><span class="row-role">' + c.role + '</span></div><span class="row-time">' + c.city + '</span></div>' +
+                '<div class="row-bottom"><span class="row-preview">' + c.bio + '</span></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+        return '<div class="group-bar">' + g + ' (' + byGroup[g].length + ')</div>' + rows;
+      }).join('');
+    }
+
+    /* ============================================================
+       THEME, REMINDER, DND & DEMO PANEL
+       ============================================================ */
+    function isDarkNow() {
+      if (state.theme) return state.theme === 'dark';
+      return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+
+    function syncDarkSwitch() {
+      var sw = document.getElementById('darkSwitch');
+      if (sw) sw.classList.toggle('on', isDarkNow());
+    }
+
+    function toggleTheme() {
+      state.theme = isDarkNow() ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', state.theme);
+      syncDarkSwitch();
+    }
+
+    function cycleReminder() {
+      state.reminderIdx = (state.reminderIdx + 1) % state.reminders.length;
+      var t = state.reminders[state.reminderIdx];
+      document.getElementById('reminderLabel').textContent = t;
+      showToast('每日提醒时间已设为 ' + t);
+    }
+
+    function toggleDnd() {
+      state.dndEnabled = !state.dndEnabled;
+      var sw = document.getElementById('dndSwitch');
+      if (sw) sw.classList.toggle('on', state.dndEnabled);
+      showToast(state.dndEnabled ? '已开启夜间免打扰（22:30 - 07:30）' : '已关闭夜间免打扰');
+    }
+
+    function cycleFocusCircle() {
+      state.focusCircleIdx = (state.focusCircleIdx + 1) % state.focusCircles.length;
+      syncCounters();
+      showToast('主攻圈层已切换为：' + state.focusCircles[state.focusCircleIdx]);
+    }
+
+    /* ============================================================
+       NEW USER 3-MINUTE COLD START ONBOARDING (4-STEP STATE MACHINE)
+       ============================================================ */
+    function startOnboarding() {
+      stopAllReading();
+      closeAllSubPages();
+      state.obActive = true;
+      state.obStep = 1;
+      state.obSubStep = 1;
+      state.obChunkTapped = false;
+      state.obReadDone = false;
+      renderOnboarding();
+      document.getElementById('page-onboarding').classList.add('active');
+    }
+
+    function exitOnboarding() {
+      state.obActive = false;
+      document.getElementById('page-onboarding').classList.remove('active');
+      document.getElementById('iosBanner').classList.remove('show');
+      switchTab('chats');
+    }
+
+    function obSelectCircle(idx) {
+      state.focusCircleIdx = idx;
+      syncCounters();
+      state.obSubStep = 2;
+      renderOnboarding();
+    }
+
+    function obSelectLevel(lbl) {
+      state.obLevel = lbl;
+      state.obStep = 2;
+      state.obSubStep = 1;
+      renderOnboarding();
+    }
+
+    function obTapStarterChunk() {
+      state.obChunkTapped = true;
+      state.notebook['push back the schedule'] = {
+        status: 'learning',
+        ipa: CHUNK_DICT['push back the schedule'].ipa,
+        zh: CHUNK_DICT['push back the schedule'].zh,
+        source: '冷启动 · 首份微型输入'
+      };
+      speakText('push back the schedule', 0.9);
+      syncCounters();
+      renderOnboarding();
+      showToast('已点亮浅黄「储备中」，同步至生词笔记');
+    }
+
+    function obPassStarterRead() {
+      state.obReadDone = true;
+      speakText('Could we push back the schedule by three days?', 0.95);
+      renderOnboarding();
+      showToast('跟读过关！即将收到 Alex 的第一条真实来信');
+      setTimeout(function() {
+        state.obStep = 3;
+        renderOnboarding();
+        setTimeout(function() {
+          document.getElementById('iosBanner').classList.add('show');
+        }, 380);
+      }, 850);
+    }
+
+    function tapIosBanner() {
+      document.getElementById('iosBanner').classList.remove('show');
+      document.getElementById('page-onboarding').classList.remove('active');
+      openChatPage('alex');
+      showToast('点右侧「不会说」或直接按住说英语，用出刚学的词块');
+    }
+
+    function renderOnboarding() {
+      var box = document.getElementById('page-onboarding');
+      if (!box) return;
+      var pct = state.obStep === 1 ? (state.obSubStep === 1 ? 15 : 30) : (state.obStep === 2 ? 55 : (state.obStep === 3 ? 80 : 100));
+      var header =
+        '<div style="padding:14px 18px 10px;display:flex;align-items:center;justify-content:space-between;">' +
+          '<span style="font-size:12px;font-weight:700;color:var(--text-3);">Step ' + state.obStep + ' / 4 · 新用户冷启动</span>' +
+          '<button class="mini-pill pressable" onclick="exitOnboarding()">跳过</button>' +
+        '</div>' +
+        '<div class="thin-progress"><div class="thin-progress-fill" style="width:' + pct + '%;"></div></div>';
+
+      var body = '';
+      if (state.obStep === 1 && state.obSubStep === 1) {
+        body =
+          '<div style="flex:1;padding:28px 20px;display:flex;flex-direction:column;gap:14px;">' +
+            '<div style="font-size:24px;font-weight:700;line-height:1.3;">你最想在哪个场景<br/>立刻开口说英语？</div>' +
+            '<div style="font-size:13px;color:var(--text-3);margin-bottom:6px;">无定级考、无登录墙，3 分钟体验学了就能用</div>' +
+            state.focusCircles.map(function(c, i) {
+              var desc = i === 0 ? '客户报价、交期协商、物流与商务邮件' : (i === 1 ? '租房报修、机场酒店、咖啡点单与出行' : '异国好友寒暄、展览咖啡与自然深聊');
+              return (
+                '<div class="ob-option pressable ' + (state.focusCircleIdx === i ? 'selected' : '') + '" onclick="obSelectCircle(' + i + ')">' +
+                  '<div><div style="font-size:15.5px;font-weight:700;">' + c + '</div><div style="font-size:12px;color:var(--text-2);margin-top:3px;">' + desc + '</div></div>' +
+                  '<span class="lime-dot" style="opacity:' + (state.focusCircleIdx === i ? 1 : 0.2) + ';"></span>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>';
+      } else if (state.obStep === 1 && state.obSubStep === 2) {
+        var levels = [
+          { t: '听得懂大概，但一开口就卡壳', s: '肚子里有词，但连不成地道句子' },
+          { t: '能简单应付，但表达太生硬', s: '想把中式英语换成母语者的自然说法' },
+          { t: '几乎零开口，想从高频实战句起步', s: '每天 3 分钟，先搞定最常用的几十句' }
+        ];
+        body =
+          '<div style="flex:1;padding:28px 20px;display:flex;flex-direction:column;gap:14px;">' +
+            '<div style="font-size:24px;font-weight:700;line-height:1.3;">你目前的真实开口状态是？</div>' +
+            '<div style="font-size:13px;color:var(--text-3);margin-bottom:6px;">我们将据此调整「不会说」脚手架的提示粒度</div>' +
+            levels.map(function(lv) {
+              return (
+                '<div class="ob-option pressable" onclick="obSelectLevel(\'' + escAttr(lv.t) + '\')">' +
+                  '<div><div style="font-size:15px;font-weight:700;">' + lv.t + '</div><div style="font-size:12px;color:var(--text-2);margin-top:3px;">' + lv.s + '</div></div>' +
+                  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-3)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>';
+      } else if (state.obStep === 2) {
+        var ckCls = state.obChunkTapped ? 'learning' : 'new';
+        body =
+          '<div style="flex:1;padding:22px 20px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;">' +
+            '<div><span class="tag">首份微型输入 · 防过载</span><div style="font-size:20px;font-weight:700;margin-top:8px;">只需 30 秒，先攒 1 个马上能用的词块</div></div>' +
+            '<div class="material-box">' +
+              '<div style="font-size:12px;color:var(--text-3);">1. 轻点下方虚线词块，标为浅黄「储备中」</div>' +
+              '<div style="font-size:16px;line-height:1.75;">We may need to <span class="chunk-token ' + ckCls + '" onclick="obTapStarterChunk()">push back the schedule</span> by three days.</div>' +
+              (state.obChunkTapped ? '<div style="font-size:12.5px;color:var(--yellow-text);font-weight:600;">✓ push back the schedule · 推迟排期（已同步生词笔记）</div>' : '') +
+            '</div>' +
+            '<div class="material-box">' +
+              '<div style="font-size:12px;color:var(--text-3);">2. 开口跟读 1 遍，找找嘴部肌肉感</div>' +
+              '<div style="font-size:14.5px;font-weight:600;">Could we push back the schedule by three days?</div>' +
+              '<button class="cta-primary pressable" style="margin-top:4px;" onclick="obPassStarterRead()">' + (state.obReadDone ? '✓ 跟读过关' : '按住跟读 1 遍过关') + '</button>' +
+            '</div>' +
+          '</div>';
+      } else if (state.obStep === 3) {
+        body =
+          '<div style="flex:1;padding:28px 20px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:14px;">' +
+            '<div class="avatar eva" style="width:58px;height:58px;font-size:20px;">A</div>' +
+            '<div style="font-size:20px;font-weight:700;">Alex 刚刚发来一条急单语音</div>' +
+            '<div style="font-size:13.5px;color:var(--text-2);line-height:1.55;">点击顶部弹出的通知横幅（或下方按钮），立刻把刚学的 <strong>push back the schedule</strong> 用在真实对话里！</div>' +
+            '<button class="cta-primary pressable" style="margin-top:8px;" onclick="tapIosBanner()">进入 Alex 对话实战验收</button>' +
+          '</div>';
+      } else {
+        body =
+          '<div style="flex:1;padding:24px 20px;display:flex;flex-direction:column;gap:16px;overflow-y:auto;">' +
+            '<div style="display:flex;align-items:center;gap:10px;">' +
+              '<div class="avatar eva">E</div>' +
+              '<div><div style="font-size:16px;font-weight:700;">Eva · 聊后 1 句精华复盘</div><div style="font-size:12px;color:var(--text-3);">实战首胜 · 已点亮 #9BF221</div></div>' +
+            '</div>' +
+            '<div class="material-box" style="border-color:var(--accent);">' +
+              '<div style="font-size:14.5px;line-height:1.6;">刚刚那句 <strong>"push back the schedule"</strong> 用得非常地道自然！这就是「词 → 句 → 篇 → 聊」的闭环威力。</div>' +
+            '</div>' +
+            '<div class="settings-box" style="margin:0;">' +
+              '<div class="setting-item pressable" onclick="cycleReminder();renderOnboarding();">' +
+                '<div><div style="font-size:14px;font-weight:600;">每日提醒时间</div><div style="font-size:11.5px;color:var(--text-3);">每天定时推送新词块与 10 篇听读</div></div>' +
+                '<span class="mini-pill">' + state.reminders[state.reminderIdx] + '</span>' +
+              '</div>' +
+              '<div class="setting-item pressable" onclick="toggleDnd();renderOnboarding();">' +
+                '<div><div style="font-size:14px;font-weight:600;">夜间免打扰</div><div style="font-size:11.5px;color:var(--text-3);">22:30 - 07:30 暂停好友来信</div></div>' +
+                '<div class="toggle-sw ' + (state.dndEnabled ? 'on' : '') + '"><div class="toggle-knob"></div></div>' +
+              '</div>' +
+            '</div>' +
+            '<button class="cta-primary pressable" style="margin-top:auto;" onclick="exitOnboarding();showToast(\'已解锁完整开聊世界！\');">开启完整开聊世界</button>' +
+          '</div>';
+      }
+      box.innerHTML = header + body;
+    }
+
+    function toggleDemoPanel() {
+      document.getElementById('demoPanel').classList.toggle('open');
+    }
+
+    function demoJump(target) {
+      document.getElementById('demoPanel').classList.remove('open');
+      closeNotesPage();
+      if (target === 'onboarding') startOnboarding();
+      else if (target === 'chats') switchTab('chats');
+      else if (target === 'words') openWordsPage();
+      else if (target === 'sentences') openSentencesPage();
+      else if (target === 'reading') openReadingPage();
+      else if (target === 'reading_playlist') startPlaylistInArticle();
+      else if (target === 'notes') openNotesPage();
+      else if (target === 'alex') openChatPage('alex');
+    }
+
+    function resetDemoState() {
+      stopAllReading();
+      document.getElementById('demoPanel').classList.remove('open');
+      document.getElementById('page-onboarding').classList.remove('active');
+      document.getElementById('iosBanner').classList.remove('show');
+      state.obActive = false;
+      state.kevinArchived = false;
+      state.trackId = 'trade';
+      state.drillDone = {};
+      state.readDoneIds = {};
+      state.understandStage = {};
+      state.isPlaylistMode = false;
+      state.miniReviewOpen = false;
+      state.miniReviewPlaying = false;
+      initNotebook();
+      initWords();
+      state.chats = initChats();
+      switchTab('chats');
+      showToast('已重置全部演示状态');
+    }
+
+    function initApp() {
+      try {
+        initNotebook();
+        initWords();
+        state.chats = initChats();
+        syncDarkSwitch();
+        renderChatList();
+        renderContacts();
+        syncCounters();
+      } catch (err) {
+        console.error('ktalk init error:', err);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>

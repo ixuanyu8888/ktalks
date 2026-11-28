@@ -1,0 +1,26 @@
+# 备用方案：如果以后改用 Docker Desktop，可在项目根目录执行 `docker compose up -d`
+# 账号密码与 server/.env 中的 DATABASE_URL 保持一致
+# （当前 Mac 已用 Homebrew 装好并自启动 PostgreSQL 16 与 Redis，两种方式二选一，不要同时开）
+services:
+  postgres:
+    image: postgres:16
+    container_name: ktalk-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ktalk
+      POSTGRES_PASSWORD: ktalk_dev_2026
+      POSTGRES_DB: ktalk
+    ports:
+      - "5432:5432"
+    volumes:
+      - ktalk-pg:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7
+    container_name: ktalk-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+
+volumes:
+  ktalk-pg:

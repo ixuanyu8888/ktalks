@@ -1,0 +1,805 @@
+// ============================================================================
+// 开聊口语（ktalk）数据库结构图纸 · 阶段 1
+// 依据：ktalk_v2_1.md（PRD v2.1 封板版）
+//   - 6.2 「生词笔记」记忆状态机（FSRS：D / S / R、撤梯子 fading_stage、语音/打字区分记账）
+//   - 七、30 位固定海外好友（20 美音 + 10 英音）+ Eva + 临时联系人
+//   - 五、新用户首周 6 条体验规则（麦克风权限、首聊字幕、首句定级调语速、3 轮 Eva 点评、次日解锁与续接）
+//   - 6.3 导演引擎（隐藏考纲 Top1~2、防骚扰频控）
+//   - 8.1 内测邀请码 / 手机号登录，预留 vip_tier 与 daily_quota
+// ============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ----------------------------------------------------------------------------
+// 枚举
+// ----------------------------------------------------------------------------
+
+/// 主攻圈层（对应人脉页三大分组）
+enum FocusCircle {
+  TRADE  // 职场与外贸实战
+  LIFE   // 海外生活与出行
+  SOCIAL // 日常轻松社交
+}
+
+/// 标准口音：全站仅美音 / 英音
+enum Accent {
+  US
+  UK
+}
+
+enum Gender {
+  MALE
+  FEMALE
+}
+
+/// 角色类型
+enum FriendKind {
+  TEACHER // Eva · 英语老师（置顶）
+  FRIEND  // 30 位固定海外好友
+  TEMP    // 临时联系人（如 Kevin · 陌生询盘），事毕自动归档
+}
+
+enum ThemePref {
+  SYSTEM
+  LIGHT
+  DARK
+}
+
+/// 新用户自评开口状态（冷启动第 2 问）
+enum SpeakLevel {
+  STUCK // 听得懂大概，但一开口就卡壳
+  STIFF // 能简单应付，但表达太生硬
+  ZERO  // 几乎零开口，想从高频实战句起步
+}
+
+/// 用户现实口语定位（决定默认好友池、日常话题底色与主动推送门禁）
+enum PersonaType {
+  DAILY_DOMESTIC // 国内日常 · 单纯练口语
+  GENERAL_WORK   // 通用职场 · 开会与日常协作
+  TRADE_GLOBAL   // 外贸 / 跨境 / 出海业务
+  ABROAD_PREP    // 出国旅行 / 留学 / 海外生活
+}
+
+/// AI 好友互动契约：免演戏日常聊 vs 明牌情景演练
+enum InteractionMode {
+  CASUAL   // 跨时区日常聊，100% 围绕用户资料卡
+  SCENARIO // 带剧本情景演练，前置设定条 + 3~5 轮目标
+}
+
+/// 前台三色状态：浅灰虚线 / 浅黄储备 / #9BF221 已掌握
+enum UiState {
+  UNSEEN
+  RESERVE
+  MASTERED
+}
+
+/// 后台记忆状态：DECAYING 为隐形待激活（前台仍显示已掌握）
+enum MemoryState {
+  UNSEEN
+  RESERVE
+  MASTERED
+  DECAYING
+}
+
+/// 输入方式：打字命中最高按 Good 记账，不计入「开口晋升」
+enum InputMode {
+  VOICE
+  TEXT
+}
+
+/// FSRS 评分
+enum FsrsRating {
+  AGAIN
+  HARD
+  GOOD
+  EASY
+}
+
+/// 短语接触来源
+enum LearnSource {
+  ONBOARDING  // 首聊前的 1 个现成短语
+  DAILY_WORDS // 每日单词
+  SENTENCE    // 每日句型
+  READING     // 每日阅读
+  CHAT        // 好友实战对话
+  EVA         // Eva 点评推荐的地道替换
+}
+
+/// 每日单词三档过词
+enum WordRating {
+  UNKNOWN  // 不认识：移至队尾复刷
+  FUZZY    // 模糊：浅黄储备
+  MASTERED // 已掌握：点亮荧光绿
+}
+
+enum ConversationStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+/// 首场对话第 1 轮实战定级
+enum FirstRoundGrade {
+  VOICE_SMOOTH // 第 1 轮直接语音开口且顺畅：保持 1.0x
+  NEEDED_HELP  // 第 1 轮点了「不会说」或切了打字：降速 0.88x + 缩短句长
+}
+
+enum MessageSender {
+  USER
+  FRIEND
+  EVA
+  SYSTEM
+}
+
+enum MessageType {
+  TEXT
+  VOICE
+  SYSTEM_TIP  // Eva 柔和提醒（如纯中文拦截）
+  ARCHIVE_BAR // 临时会话办结归档条
+  SCENE_BRIEF // 开场/新话题前置设定条（与 AI Prompt 同源）
+}
+
+/// 两级命中检测
+enum HitLevel {
+  LOCAL    // 第一级：本地词形还原 + 4 词滑动窗口
+  SEMANTIC // 第二级：轻量模型语义等价兜底
+}
+
+/// 主动来信类型
+enum ProactiveKind {
+  NEXT_DAY_FOLLOWUP // 次日顺着昨天话题的跟进（iOS 本地通知）
+  DIRECTOR_OUTREACH // 导演引擎按考纲设局的主动来信
+  TEMP_INQUIRY      // 临时联系人突发短对话
+}
+
+enum ProactiveStatus {
+  SCHEDULED
+  DELIVERED
+  CANCELLED
+  SKIPPED // 因防骚扰红线（夜间免打扰 / 当日已满 2 次 / 未读 ≥2）跳过
+}
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+// ----------------------------------------------------------------------------
+// 用户与登录（内测：邀请码 / 手机号）
+// ----------------------------------------------------------------------------
+
+model User {
+  id        String  @id @default(cuid())
+  phone     String? @unique
+  nickname  String  @default("开聊学员")
+  avatarInitial String @default("我")
+
+  // —— 偏好设置（「我」页 · 系统偏好）——
+  focusCircle     FocusCircle @default(TRADE)
+  speakLevel      SpeakLevel?
+  reminderEnabled Boolean     @default(true)    // 每日提醒开关
+  reminderTime    String      @default("08:30") // 每日提醒时间 HH:mm
+  reminderTimes   String[]    @default(["08:30"]) // 每日提醒时间点列表（1~8 次/天）
+  dndEnabled   Boolean     @default(true)    // 夜间免打扰
+  dndStart     String      @default("22:30")
+  dndEnd       String      @default("07:30")
+  theme        ThemePref   @default(DARK)
+  timezone     String      @default("Asia/Shanghai")
+
+  // —— 用户口语资料卡（支持引导/我页/Eva/好友聊天自然沉淀）——
+  englishName       String?
+  personaType       PersonaType?
+  interests         String[]     @default([])
+  personaBio        String?      @db.VarChar(160)
+  basicProfile      Json?
+  globalMemory      String?      @db.Text
+  personaUpdatedAt  DateTime?
+  evaPersonaAskedAt DateTime?
+
+  // —— 统计 ——
+  streakDays     Int       @default(0) // 连续开口天数
+  lastSpokeDate  DateTime? @db.Date
+
+  // —— 商业化预留（内测免接支付）——
+  vipTier    Int @default(0)
+  dailyQuota Int @default(30)
+
+  // —— 新用户首周规则（PRD 第五章）——
+  /// 规则 1：选完圈层点「开始对话」时已触发麦克风权限弹窗的时间
+  micPermissionAskedAt DateTime?
+  micPermissionGranted Boolean?
+  /// 规则 6：首场对话完成时间（1 场聊天 + 点亮 1 个荧光绿 + Eva 1 句点评）
+  firstSessionDoneAt   DateTime?
+  /// 规则 6：第 2 天起解锁完整「词→句→篇→聊」列表的时间点
+  fullListUnlockAt     DateTime?
+
+  inviteCodeId String?
+  inviteCode   InviteCode? @relation(fields: [inviteCodeId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  chunks        UserChunk[]
+  reviewLogs    ChunkReviewLog[]
+  conversations Conversation[]
+  evaReviews    EvaReview[]
+  proactive     ProactiveMessage[]
+  friendStates  UserFriendState[]
+  dailyWords        UserDailyWord[]
+  dailyPackItems    UserDailyPackItem[]
+  dailyReadingItems UserDailyReadingItem[]
+  tracks            UserTrack[]
+  readings          UserReading[]
+  messageHits       MessageChunkHit[]
+}
+
+model InviteCode {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  note      String?
+  maxUses   Int      @default(1)
+  usedCount Int      @default(0)
+  expiresAt DateTime?
+  createdAt DateTime @default(now())
+  users     User[]
+}
+
+// ----------------------------------------------------------------------------
+// 短语（词块）字典 · 全站唯一原子
+// ----------------------------------------------------------------------------
+
+model Chunk {
+  /// 形如 chk_push_back_schedule
+  id            String   @id
+  canonicalForm String   @unique
+  /// 变体：用于本地词形还原 + 滑动窗口命中
+  variants      String[]
+  ipa           String
+  stress        String?  // 重音提示，如 push back · SKED-jool
+  zh            String
+  exampleEn     String?
+  exampleZh     String?
+  category      String?  // 原型分类：职场外贸 / 高频通用 / 日常生活 / 阅读精选
+  domainTags    String[] // 如 foreign_trade / logistics / negotiation
+  circle          FocusCircle?
+  audioUrl        String?       // 静态预生成音频
+  exampleAudioUrl String?       // 例句预生成音频
+  source          String        @default("SEED")
+  status          ContentStatus @default(PUBLISHED)
+  createdAt       DateTime      @default(now())
+
+  userChunks           UserChunk[]
+  reviewLogs           ChunkReviewLog[]
+  dailyWords           DailyWord[]
+  dailyPackItems       UserDailyPackItem[]
+  lessonLinks          SentenceLessonChunk[]
+  readingLinks         ReadingChunk[]
+  targets              ConversationTarget[]
+  hits                 MessageChunkHit[]
+  starterFor           CircleStarter[]
+  starterConversations Conversation[]
+}
+
+/// 「生词笔记」唯一数据真相：用户 × 短语 记忆状态机（PRD 6.2）
+model UserChunk {
+  id      String @id @default(cuid())
+  userId  String
+  chunkId String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunk   Chunk  @relation(fields: [chunkId], references: [id])
+
+  uiState     UiState     @default(UNSEEN)
+  memoryState MemoryState @default(UNSEEN)
+
+  // —— FSRS 参数 ——
+  difficultyD      Float @default(5.0) // 难度 1.0 ~ 10.0
+  stabilityS       Float @default(0)   // 稳定性（天）
+  retrievabilityR  Float @default(0)   // 可提取度 0.0 ~ 1.0
+
+  exposureCount  Int @default(0) // 输入端曝光次数
+  activeUseCount Int @default(0) // 实战命中次数（语音或打字）
+  voiceUseCount  Int @default(0) // 语音裸说命中次数（真正「会说」）
+
+  lastInputMode    InputMode?
+  scaffoldAssisted Boolean @default(false) // 上次命中是否依赖「不会说」照念
+  fadingStage      Int     @default(0)     // 0=完整高亮提示 1=取消高亮 2=脱稿盲考
+  recentAttempts   Int     @default(0)     // 导演引擎扣分项
+
+  sourceType  LearnSource?
+  sourceLabel String?   // 如「每日句型 · 外贸交期与协商」
+
+  practiceQueueKind String?
+  practiceQueuedAt  DateTime?
+  practiceDoneAt    DateTime?
+
+  firstSeenAt      DateTime?
+  reservedAt       DateTime?
+  masteredAt       DateTime?
+  voiceMasteredAt  DateTime? // 语音裸说晋升时间（打字命中不写入）
+  lastReviewedAt   DateTime?
+  lastAttemptAt    DateTime?
+  decayAt          DateTime? // 照念/打字命中 48h 后降为 DECAYING 的时间点
+  nextReviewAt     DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, chunkId])
+  @@index([userId, uiState])
+  @@index([userId, nextReviewAt])
+  @@index([userId, practiceQueueKind, practiceQueuedAt])
+}
+
+/// 每次记账流水（用于 FSRS 回溯与调参）
+model ChunkReviewLog {
+  id      String @id @default(cuid())
+  userId  String
+  chunkId String
+  user    User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunk   Chunk  @relation(fields: [chunkId], references: [id])
+
+  source           LearnSource
+  rating           FsrsRating
+  inputMode        InputMode?
+  scaffoldAssisted Boolean @default(false)
+  conversationId   String?
+  messageId        String?
+  conversation     Conversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  message          Message?      @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  prevD Float?
+  prevS Float?
+  newD  Float?
+  newS  Float?
+  newR  Float?
+  prevMemoryState MemoryState?
+  newMemoryState  MemoryState?
+
+  createdAt DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// ----------------------------------------------------------------------------
+// 角色：Eva + 30 位固定好友 + 临时联系人
+// ----------------------------------------------------------------------------
+
+model Friend {
+  /// 形如 alex / dr_patel / eva / kevin_temp
+  id          String      @id
+  kind        FriendKind  @default(FRIEND)
+  name        String
+  initial     String      // 头像首字母
+  roleLabel   String      // 身份标签，如 海外合伙人
+  circle      FocusCircle?
+  accent      Accent
+  gender      Gender
+  personality String      // 性格，如 直接干练
+  topics      String[]    // 对话方向
+  domainTags  String[]    // 导演引擎按领域匹配
+  city        String?
+  bio         String?
+
+  /// 火山引擎音色预设键（阶段 3 映射到真实 voice_type）
+  voicePreset String
+  /// 大模型人设系统提示词（已缓存）
+  systemPrompt String @db.Text
+
+  /// 列表初始来信（语音条）
+  openerEn  String
+  openerZh  String
+  openerSec Int    @default(4)
+  /// 原型「不会说」默认 3 梯度选项（JSON：[{level,en,zh,stanceZh,chunk,chunkId}]）
+  starterOptions Json?
+
+  /// 互动模式与默认前置设定（CASUAL 免演戏日常 / SCENARIO 明牌情景演练）
+  interactionMode   InteractionMode @default(SCENARIO)
+  defaultSceneBrief Json?
+
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+  createdAt DateTime @default(now())
+
+  conversations Conversation[]
+  tracks        SentenceTrack[]
+  proactive     ProactiveMessage[]
+  userStates    UserFriendState[]
+  starterFor    CircleStarter[]
+}
+
+/// 首周规则 4：每个圈层首场对话的「1 个现成短语」+ 首聊好友
+model CircleStarter {
+  circle   FocusCircle @id
+  chunkId  String
+  friendId String
+  chunk    Chunk  @relation(fields: [chunkId], references: [id])
+  friend   Friend @relation(fields: [friendId], references: [id])
+  /// 输入框上方提示条文案
+  hintZh   String
+}
+
+/// 用户 × 好友 长期关系（导演引擎频控 + 好友长期记忆）
+model UserFriendState {
+  id       String @id @default(cuid())
+  userId   String
+  friendId String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  friend   Friend @relation(fields: [friendId], references: [id])
+
+  lastOutreachAt    DateTime? // 好友最近一次主动来信（24h 内不重复）
+  lastUserReplyAt   DateTime?
+  memorySummary     String?   @db.Text // 好友对用户的长期记忆摘要
+
+  @@unique([userId, friendId])
+}
+
+// ----------------------------------------------------------------------------
+// 会话与消息
+// ----------------------------------------------------------------------------
+
+model Conversation {
+  id       String @id @default(cuid())
+  userId   String
+  friendId String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  friend   Friend @relation(fields: [friendId], references: [id])
+
+  status     ConversationStatus @default(ACTIVE)
+  isTemp     Boolean   @default(false)
+  archivedAt DateTime?
+
+  // —— 首周规则 ——
+  /// 规则 2：is_first_session = true
+  isFirstSession     Boolean @default(false)
+  /// 规则 2：语音条下方默认展开原文 + 译文
+  subtitlesExpanded  Boolean @default(false)
+  /// 规则 2：连续 3 轮未点「听不懂」后，后续会话默认收起字幕
+  noHelpStreak       Int     @default(0)
+  /// 规则 4：第 1 轮定级结果
+  firstRoundGrade    FirstRoundGrade?
+  /// 规则 4：好友语速（1.0 / 0.88）
+  speechRate         Float   @default(1.0)
+  /// 规则 4：是否缩短好友句长
+  shortReplies       Boolean @default(false)
+  /// 规则 4：首聊提示条展示的现成短语
+  starterChunkId     String?
+  starterChunk       Chunk? @relation(fields: [starterChunkId], references: [id], onDelete: SetNull)
+  /// 当前话题的前置设定（与 AI Prompt 100% 同源）
+  sceneBrief         Json?
+
+  /// 用户发言轮数（常规满 6 轮 / 首场满 3 轮触发 Eva 点评）
+  roundCount        Int       @default(0)
+  evaReviewDueRound Int       @default(6)
+  evaReviewedAt     DateTime?
+
+  unreadCount   Int       @default(0)
+  lastPreview   String?
+  lastMessageAt DateTime?
+  startedAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  messages   Message[]
+  targets    ConversationTarget[]
+  evaReviews EvaReview[]
+  reviewLogs ChunkReviewLog[]
+
+  @@index([userId, status, lastMessageAt])
+}
+
+/// 导演引擎注入的隐藏考纲（每次对话 Top 1~2）
+model ConversationTarget {
+  id             String @id @default(cuid())
+  conversationId String
+  chunkId        String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  chunk          Chunk        @relation(fields: [chunkId], references: [id])
+
+  priority Float    @default(0)
+  hit      Boolean  @default(false)
+  hitAt    DateTime?
+  /// 本场「不会说」选项 2 是否高亮该短语（由 fading_stage 决定）
+  highlightInHint Boolean @default(true)
+
+  @@unique([conversationId, chunkId])
+}
+
+model Message {
+  id             String @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  sender MessageSender
+  type   MessageType
+
+  textEn      String?  @db.Text
+  textZh      String?  @db.Text
+  audioUrl    String?
+  durationSec Int?
+  speechRate  Float?   // 该条好友语音的播放语速
+
+  // —— 用户消息记账 ——
+  inputMode        InputMode? // voice | text
+  usedCantSay      Boolean    @default(false) // 本轮是否点了「不会说」
+  cantSayLevel     Int?       // 选用了第几梯度（1/2/3）
+  scaffoldAssisted Boolean    @default(false)
+  blockedChinese   Boolean    @default(false) // 纯中文被本地拦截
+
+  // —— 好友消息 / 聊中辅导持久化 ——
+  helpTapped    Boolean @default(false) // 用户是否点了「听不懂」
+  inlineUpgrade Json?                   // 聊中中式轻升级 {phrase, nativeSentence, tipZh}
+  linkingTip    Json?                   // 点「听不懂」后的连读/弱读提示 {snippet, soundHint, explainZh}
+
+  createdAt DateTime @default(now())
+
+  hits MessageChunkHit[]
+  reviewLogs ChunkReviewLog[]
+
+  @@index([conversationId, createdAt])
+}
+
+/// 消息命中短语记录（两级检测）
+model MessageChunkHit {
+  id        String @id @default(cuid())
+  messageId String
+  chunkId   String
+  userId    String
+  message   Message @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  chunk     Chunk   @relation(fields: [chunkId], references: [id])
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  level            HitLevel
+  inputMode        InputMode
+  scaffoldAssisted Boolean @default(false)
+  matchedText      String?
+  createdAt        DateTime @default(now())
+}
+
+/// Eva 聊后 1 句前后对比点评 + 次日剧情摘要（DeepSeek 同一次请求产出）
+model EvaReview {
+  id             String @id @default(cuid())
+  userId         String
+  conversationId String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  youSaid           String  // 你刚才说
+  nativeSays        String  // 老外通常说
+  recommendedPhrase String? // 推荐收录的 2~5 词核心词块
+  comment           String? // 如「更直接、地道」
+  /// 最多 20 个字符的次日续聊摘要
+  storySummary String? @db.VarChar(20)
+  followup     ProactiveMessage?
+  rawJson      Json?
+  createdAt    DateTime @default(now())
+}
+
+/// 好友主动来信（次日续接 / 导演引擎设局），受防骚扰红线约束
+model ProactiveMessage {
+  id       String @id @default(cuid())
+  userId   String
+  friendId String
+  user     User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  friend   Friend @relation(fields: [friendId], references: [id])
+
+  kind           ProactiveKind
+  status         ProactiveStatus @default(SCHEDULED)
+  basedOnSummary String?   // 来源剧情摘要
+  sourceReviewId String?   @unique
+  sourceReview   EvaReview? @relation(fields: [sourceReviewId], references: [id], onDelete: SetNull)
+  /// iOS 本地通知标识，用于替换或取消已安排的次日提醒
+  localNotificationId String?
+  messageEn      String?
+  messageZh      String?
+  sceneBrief     Json?
+  targetChunkIds String[]
+  scheduledAt    DateTime
+  deliveredAt    DateTime?
+  skipReason     String?
+  createdAt      DateTime  @default(now())
+
+  @@index([userId, scheduledAt])
+  @@index([userId, deliveredAt])
+}
+
+// ----------------------------------------------------------------------------
+// 静态学习内容：每日单词 / 每日句型 / 每日阅读
+// ----------------------------------------------------------------------------
+
+/// 每日 12 个高频实用短语
+model DailyWord {
+  id      String   @id @default(cuid())
+  date    DateTime @db.Date
+  order   Int
+  chunkId String
+  chunk   Chunk    @relation(fields: [chunkId], references: [id])
+
+  users UserDailyWord[]
+
+  @@unique([date, order])
+}
+
+model UserDailyWord {
+  id          String     @id @default(cuid())
+  userId      String
+  dailyWordId String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  dailyWord   DailyWord  @relation(fields: [dailyWordId], references: [id], onDelete: Cascade)
+  rating      WordRating
+  attempts    Int        @default(1)
+  updatedAt   DateTime   @updatedAt
+
+  @@unique([userId, dailyWordId])
+}
+
+/// 每日句型主线
+model SentenceTrack {
+  /// trade / rent / travel
+  id           String      @id
+  title        String
+  circle       FocusCircle
+  friendId     String      // 实战检验直达的好友
+  friend       Friend      @relation(fields: [friendId], references: [id])
+  totalLessons Int
+  sortOrder    Int         @default(0)
+
+  lessons SentenceLesson[]
+  users   UserTrack[]
+}
+
+/// 单节句型：01 听读输入 → 02 句型内化 → 03 实战检验
+model SentenceLesson {
+  id         String @id @default(cuid())
+  trackId    String
+  track      SentenceTrack @relation(fields: [trackId], references: [id], onDelete: Cascade)
+  lessonNo   Int
+  headline   String
+  meta       String  // 如「Alex 急单协商 · 0:22」
+  durationSec Int?
+  en         String  @db.Text
+  zh         String  @db.Text
+  /// 半固定骨架，插槽写作 {{事项}}
+  skeleton   String
+  /// 3 组递进中文场景指令：[{zh,en}]
+  drills     Json
+  audioUrl   String?
+  status     ContentStatus @default(PUBLISHED)
+
+  chunks SentenceLessonChunk[]
+
+  @@unique([trackId, lessonNo])
+}
+
+model SentenceLessonChunk {
+  lessonId String
+  chunkId  String
+  order    Int
+  lesson   SentenceLesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  chunk    Chunk          @relation(fields: [chunkId], references: [id])
+
+  @@id([lessonId, chunkId])
+}
+
+model UserTrack {
+  id              String  @id @default(cuid())
+  userId          String
+  trackId         String
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  track           SentenceTrack @relation(fields: [trackId], references: [id])
+  isActive        Boolean @default(false)
+  currentLessonNo Int     @default(1)
+  drillsDone      Json?   // 当前节已练顺的指令序号
+  updatedAt       DateTime @updatedAt
+
+  @@unique([userId, trackId])
+}
+
+/// 每日 10 篇双语听读
+model Reading {
+  id          String   @id @default(cuid())
+  date        DateTime @db.Date
+  order       Int
+  num         String   // 01 ~ 10
+  category    String   // 领域标签
+  durationMin Int
+  enTitle     String
+  zhTitle     String
+  /// 段落：[{en, zh, audioUrl?}]
+  paragraphs  Json
+  audioUrl    String?
+  status      ContentStatus @default(PUBLISHED)
+  sourceType  String        @default("CURATED")
+  sourceTitle String?
+  sourceUrl   String?
+  circle      FocusCircle?
+
+  chunks     ReadingChunk[]
+  users      UserReading[]
+  dailyItems UserDailyReadingItem[]
+
+  @@unique([date, order])
+}
+
+/// 按用户每日动态组卷的 12 个学习词块（每日单词）
+model UserDailyPackItem {
+  id             String      @id @default(cuid())
+  userId         String
+  date           DateTime    @db.Date
+  order          Int
+  chunkId        String
+  bucket         String      // CHAT_GAP | FSRS_DUE | CIRCLE_NEW | GENERAL_NEW
+  originHint     String      @default("今日高频词块")
+  originFriendId String?
+  rating         WordRating?
+  attempts       Int         @default(0)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chunk Chunk @relation(fields: [chunkId], references: [id])
+
+  @@unique([userId, date, order])
+  @@unique([userId, date, chunkId])
+  @@index([userId, date])
+}
+
+/// 按用户每日精选阅读书单（默认 3 篇，可追加）
+model UserDailyReadingItem {
+  id        String   @id @default(cuid())
+  userId    String
+  date      DateTime @db.Date
+  order     Int
+  readingId String
+  slotType  String   // FRESH | VOCAB_MATCH | EXPLORE | EXTRA
+  createdAt DateTime @default(now())
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reading Reading @relation(fields: [readingId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date, order])
+  @@unique([userId, date, readingId])
+  @@index([userId, date])
+}
+
+/// 内容生产与水位补货任务日志
+model ContentJobLog {
+  id           String    @id @default(cuid())
+  jobType      String
+  targetDate   DateTime? @db.Date
+  status       String
+  createdCount Int       @default(0)
+  skippedCount Int       @default(0)
+  failedCount  Int       @default(0)
+  summary      String?   @db.Text
+  details      Json?
+  startedAt    DateTime  @default(now())
+  finishedAt   DateTime?
+
+  @@index([jobType, startedAt])
+}
+
+model ReadingChunk {
+  readingId String
+  chunkId   String
+  reading   Reading @relation(fields: [readingId], references: [id], onDelete: Cascade)
+  chunk     Chunk   @relation(fields: [chunkId], references: [id])
+
+  @@id([readingId, chunkId])
+}
+
+model UserReading {
+  id        String   @id @default(cuid())
+  userId    String
+  readingId String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reading   Reading  @relation(fields: [readingId], references: [id], onDelete: Cascade)
+  readAt    DateTime @default(now())
+
+  @@unique([userId, readingId])
+}

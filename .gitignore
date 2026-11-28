@@ -1,0 +1,9 @@
+node_modules/
+.DS_Store
+.env
+.env.*
+!.env.example
+server/static/audio/
+app/.expo/
+app/ios/
+app/android/

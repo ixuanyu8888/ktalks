@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "开聊口语",
+    "slug": "ktalk",
+    "scheme": "ktalk",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#000000",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.kailiao.ktalk",
+      "infoPlist": {
+        "CFBundleDisplayName": "开聊口语",
+        "NSMicrophoneUsageDescription": "开聊口语需要使用麦克风，录下你说的英语并发送给好友。",
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSSpeechRecognitionUsageDescription": "开聊口语使用 iPhone 的本机语音识别，把你录下的英语转成文字。"
+      }
+    },
+    "android": {
+      "package": "com.kailiao.ktalk",
+      "adaptiveIcon": {
+        "backgroundColor": "#000000",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "resizeMode": "contain",
+          "backgroundColor": "#000000",
+          "dark": {
+            "image": "./assets/splash-icon.png",
+            "backgroundColor": "#000000"
+          }
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "开聊口语需要使用麦克风，录下你说的英语并发送给好友。"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#9BF221"
+        }
+      ],
+      "./plugins/withPreviewSigning"
+    ]
+  }
+}

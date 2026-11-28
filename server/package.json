@@ -1,0 +1,39 @@
+{
+  "name": "ktalk-server",
+  "version": "0.1.0",
+  "private": true,
+  "description": "开聊口语 ktalk 服务端（Fastify + Prisma + PostgreSQL + Redis）",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:reset": "prisma migrate reset --force",
+    "db:studio": "prisma studio",
+    "audio:pregen": "tsx scripts/pregen-audio.ts",
+    "content:waterline": "tsx scripts/generate-content.ts waterline",
+    "content:chunks": "tsx scripts/generate-content.ts chunks",
+    "content:sentences": "tsx scripts/generate-content.ts sentences",
+    "content:readings": "tsx scripts/generate-content.ts readings",
+    "check": "tsx scripts/check.ts",
+    "test": "tsx --test tests/*.test.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@prisma/client": "^6.19.3",
+    "dotenv": "^16.6.1",
+    "fastify": "^5.12.8",
+    "ioredis": "^5.11.1",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "prisma": "^6.19.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}

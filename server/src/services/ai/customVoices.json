@@ -1,0 +1,240 @@
+{
+  "claire": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktclaire-3e4d432e811c4c4ea8ce1369fcb3cd14",
+    "accent": "UK",
+    "gender": "FEMALE",
+    "voicePreset": "UK_FEMALE_01",
+    "f0Hz": 185
+  },
+  "eva": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-kteva-9328737e62bd4360b8b118934e7e0c7b",
+    "accent": "US",
+    "gender": "FEMALE",
+    "voicePreset": "US_FEMALE_01",
+    "f0Hz": 224
+  },
+  "alex": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktalex-fe2af1d0ee62445b973165efee8c416e",
+    "accent": "US",
+    "gender": "MALE",
+    "voicePreset": "US_MALE_01",
+    "f0Hz": 145
+  },
+  "leo": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktleo-e34d78da2db24276b61b75717f532e2e",
+    "accent": "US",
+    "gender": "MALE",
+    "voicePreset": "US_MALE_02",
+    "f0Hz": 139
+  },
+  "tariq": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-kttariq-18ad4ed75d3547da85ef04bd23503eb0",
+    "accent": "UK",
+    "gender": "MALE",
+    "voicePreset": "UK_MALE_01",
+    "f0Hz": 129
+  },
+  "chidi": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktchidi-e420efa0ccf748698f8d462d1ce9d1ab",
+    "accent": "UK",
+    "gender": "MALE",
+    "voicePreset": "UK_MALE_02",
+    "f0Hz": 102
+  },
+  "marcus": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktmarcus-04203b8d76f5420cb9e0c25316716d3c",
+    "accent": "US",
+    "gender": "MALE",
+    "voicePreset": "US_MALE_03",
+    "f0Hz": 130
+  },
+  "sophia": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktsophia-7b01012095204d0d89fdc4e0643d566a",
+    "accent": "US",
+    "gender": "FEMALE",
+    "voicePreset": "US_FEMALE_02",
+    "f0Hz": 235
+  },
+  "david": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktdavid-9dc636afe75d4861846cd4ec2cdb6530",
+    "accent": "US",
+    "gender": "MALE",
+    "voicePreset": "US_MALE_04",
+    "f0Hz": 107
+  },
+  "ryan": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktryan-1da2126e5f94445a8e39d6621015142b",
+    "accent": "US",
+    "gender": "MALE",
+    "voicePreset": "US_MALE_05",
+    "f0Hz": 132
+  },
+  "elena": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktelena-0c3731a45a9d44b1ab9083554ac5ae56",
+    "accent": "US",
+    "gender": "FEMALE",
+    "voicePreset": "US_FEMALE_03",
+    "f0Hz": 211
+  },
+  "hannah": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-kthannah-62c6294953c742939119f7690d40fdc5",
+    "accent": "UK",
+    "gender": "FEMALE",
+    "voicePreset": "UK_FEMALE_02",
+    "f0Hz": 218
+  },
+  "tom": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-kttom-00952c42ac0e4236b94fd3f7777a4d79",
+    "accent": "US",
+    "gender": "MALE",
+    "voicePreset": "US_MALE_06",
+    "f0Hz": 116
+  },
+  "megan": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktmegan-37d85ee9101841ea8814347025cdb25b",
+    "accent": "US",
+    "gender": "FEMALE",
+    "voicePreset": "US_FEMALE_04",
+    "f0Hz": 261
+  },
+  "carlos": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktcarlos-4fcb5822e9ad45168efc946e2c5a00ae",
+    "accent": "US",
+    "gender": "MALE",
+    "voicePreset": "US_MALE_07",
+    "f0Hz": 119
+  },
+  "dr_patel": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktdrpatel-cf629deff9a64482b7c44216c9d31263",
+    "accent": "UK",
+    "gender": "MALE",
+    "voicePreset": "UK_MALE_03",
+    "f0Hz": 121
+  },
+  "grace": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktgrace-6a66a24a25854b89a758ce7266a4ec81",
+    "accent": "US",
+    "gender": "FEMALE",
+    "voicePreset": "US_FEMALE_05",
+    "f0Hz": 247
+  },
+  "rachel": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktrachel-ef3111812149406594f2ce1cc14c48bf",
+    "accent": "UK",
+    "gender": "FEMALE",
+    "voicePreset": "UK_FEMALE_03",
+    "f0Hz": 190
+  },
+  "omar": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktomar-dff50835c58f4f65bf14446edf8aa844",
+    "accent": "US",
+    "gender": "MALE",
+    "voicePreset": "US_MALE_08",
+    "f0Hz": 118
+  },
+  "oliver": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktoliver-49bd3eea1f17409ea35499c886644cac",
+    "accent": "UK",
+    "gender": "MALE",
+    "voicePreset": "UK_MALE_04",
+    "f0Hz": 145
+  },
+  "lisa": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktlisa-cc17793a0dec4e8b826db6317f98fed2",
+    "accent": "US",
+    "gender": "FEMALE",
+    "voicePreset": "US_FEMALE_06",
+    "f0Hz": 207
+  },
+  "sam": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktsam-b414c66466214198b2ffbf7fddf1ff60",
+    "accent": "US",
+    "gender": "MALE",
+    "voicePreset": "US_MALE_09",
+    "f0Hz": 125
+  },
+  "ben": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktben-51b01da43fd94fcda2dcc4625a050bc0",
+    "accent": "US",
+    "gender": "MALE",
+    "voicePreset": "US_MALE_10",
+    "f0Hz": 109
+  },
+  "chloe": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktchloe-6c776a29f0ca49dfba37d205076972b5",
+    "accent": "US",
+    "gender": "FEMALE",
+    "voicePreset": "US_FEMALE_07",
+    "f0Hz": 222
+  },
+  "liam": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktliam-619e03d2a2314a6d83c3464ad3e15154",
+    "accent": "UK",
+    "gender": "MALE",
+    "voicePreset": "UK_MALE_05",
+    "f0Hz": 124
+  },
+  "zoe": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktzoe-bc06a79079c44f5ca9643ced3de21ad6",
+    "accent": "US",
+    "gender": "FEMALE",
+    "voicePreset": "US_FEMALE_08",
+    "f0Hz": 211
+  },
+  "maya": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktmaya-2bf6584db2124d8e9f34d8be9b876dcd",
+    "accent": "US",
+    "gender": "FEMALE",
+    "voicePreset": "US_FEMALE_09",
+    "f0Hz": 182
+  },
+  "noah": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktnoah-35cc6ab30ab947f984eaf07e9698263b",
+    "accent": "UK",
+    "gender": "MALE",
+    "voicePreset": "UK_MALE_06",
+    "f0Hz": 112
+  },
+  "jake": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktjake-ed431bf534f9482491b70b1b3ff17daf",
+    "accent": "US",
+    "gender": "MALE",
+    "voicePreset": "US_MALE_11",
+    "f0Hz": 108
+  },
+  "mia": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktmia-a36d4be596dd41509822305b80897fef",
+    "accent": "US",
+    "gender": "FEMALE",
+    "voicePreset": "US_FEMALE_10",
+    "f0Hz": 179
+  },
+  "olivia": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktolivia-8b673fc55c994f0d9d2cbec1376baf9e",
+    "accent": "UK",
+    "gender": "FEMALE",
+    "voicePreset": "UK_FEMALE_04",
+    "f0Hz": 222
+  },
+  "kevin_temp": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktkevin-db1e6fb52c0c4c81bf3b86863d211e5d",
+    "accent": "US",
+    "gender": "MALE",
+    "voicePreset": "US_MALE_12",
+    "f0Hz": 105
+  },
+  "nina_temp": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktnina-b2928df05188411f8961d5b9f8548bf4",
+    "accent": "US",
+    "gender": "FEMALE",
+    "voicePreset": "US_FEMALE_11",
+    "f0Hz": 270
+  },
+  "danny_temp": {
+    "voiceId": "qwen-audio-3.1-tts-flash-vd-ktdanny-911620906c0243c68eb4c3895c5593ab",
+    "accent": "UK",
+    "gender": "MALE",
+    "voicePreset": "UK_MALE_07",
+    "f0Hz": 139
+  }
+}
