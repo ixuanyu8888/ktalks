@@ -1,0 +1,56 @@
+{
+  "src/components/watchDial.tsx": {
+    "react-hooks/refs": {
+      "count": 4
+    }
+  },
+  "src/media.ts": {
+    "react-hooks/immutability": {
+      "count": 3
+    }
+  },
+  "src/screens/chat.tsx": {
+    "react-hooks/refs": {
+      "count": 10
+    },
+    "react-hooks/rules-of-hooks": {
+      "count": 2
+    }
+  },
+  "src/screens/home.tsx": {
+    "react-hooks/refs": {
+      "count": 2
+    }
+  },
+  "src/screens/onboarding.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/screens/reading.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/screens/study.tsx": {
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  },
+  "src/session.tsx": {
+    "import/namespace": {
+      "count": 3
+    },
+    "react-hooks/refs": {
+      "count": 3
+    }
+  },
+  "src/ui.tsx": {
+    "react-hooks/refs": {
+      "count": 3
+    },
+    "react-hooks/set-state-in-effect": {
+      "count": 1
+    }
+  }
+}

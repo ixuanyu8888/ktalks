@@ -7,3 +7,5 @@ server/static/audio/
 app/.expo/
 app/ios/
 app/android/
+
+/.ktalk/

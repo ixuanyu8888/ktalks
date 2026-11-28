@@ -20,7 +20,7 @@
     "content:sentences": "tsx scripts/generate-content.ts sentences",
     "content:readings": "tsx scripts/generate-content.ts readings",
     "check": "tsx scripts/check.ts",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@fastify/cors": "^11.4.3",

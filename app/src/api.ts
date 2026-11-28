@@ -1,5 +1,7 @@
+import { apiUrl as remoteApiUrl } from '../ios-builds.json';
+
 export const API_BASE_URL = (
-  process.env.EXPO_PUBLIC_API_URL?.trim() || 'http://localhost:3000'
+  (__DEV__ && process.env.EXPO_PUBLIC_KTALK_DEV_API_URL?.trim()) || remoteApiUrl
 ).replace(/\/+$/, '');
 
 export const DEMO_USER_ID = 'demo_user';

@@ -1,0 +1,6 @@
+{
+  "dev": { "bundleId": "com.kailiao.ktalk", "name": "开聊口语 Dev" },
+  "release": { "bundleId": "com.kailiao.ktalk.release", "name": "开聊口语" },
+  "team": "MVZ73BXF25",
+  "apiUrl": "https://mac-mini.tail5d6f34.ts.net:8443"
+}

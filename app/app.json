@@ -12,7 +12,6 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.kailiao.ktalk",
       "infoPlist": {
-        "CFBundleDisplayName": "开聊口语",
         "NSMicrophoneUsageDescription": "开聊口语需要使用麦克风，录下你说的英语并发送给好友。",
         "ITSAppUsesNonExemptEncryption": false,
         "NSSpeechRecognitionUsageDescription": "开聊口语使用 iPhone 的本机语音识别，把你录下的英语转成文字。"
@@ -57,10 +56,11 @@
       [
         "expo-notifications",
         {
-          "color": "#9BF221"
+          "color": "#9BF221",
+          "enableRemoteNotifications": false
         }
       ],
-      "./plugins/withPreviewSigning"
+      "./plugins/withIosBuilds"
     ]
   }
 }

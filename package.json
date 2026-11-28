@@ -8,6 +8,9 @@
     "server": "npm --prefix server run dev",
     "app": "npm --prefix app run start",
     "seed": "npm --prefix server run db:seed",
-    "studio": "npm --prefix server run db:studio"
+    "studio": "npm --prefix server run db:studio",
+    "dev:ios": "bash scripts/ios.sh dev",
+    "release:ios": "bash scripts/ios.sh release",
+    "deploy:server": "bash scripts/update-macmini.sh"
   }
 }
